@@ -1,0 +1,91 @@
+import type { HelperTier } from '../api/types.ts';
+import type { MilestoneId } from './roadmap.ts';
+
+export type HelperDomain =
+	| 'core'
+	| 'perception' // Tier A: see/gui/launch/doc/slice/fs/hw-probe
+	| 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6'
+	| 'C';
+
+export const DOMAIN_LABELS: Record<HelperDomain, string> = {
+	core: 'Core binaries',
+	perception: 'Tier A — unprivileged workspace & :99 perception',
+	B1: 'B1 — Kernel ring buffer, crash/ECC, IRQ & process locks',
+	B2: 'B2 — Service lifecycle & filtered logs',
+	B3: 'B3 — Board, ACPI, PCIe, USB, GPU, power & kernel modules',
+	B4: 'B4 — Networking, sockets, firewall & Bluetooth',
+	B5: 'B5 — Storage SMART, superblocks & diagnostic mounts',
+	B6: 'B6 — Input, real-time audio & RTC clock',
+	C: 'Tier C — narrow single-purpose root helpers'
+};
+
+export interface HelperSpec {
+	name: string;
+	tier: HelperTier;
+	domain: HelperDomain;
+	title: string;
+	/** Linux privilege grant per plans/specs */
+	privilege: string;
+	status: 'implemented' | 'planned';
+	milestone: MilestoneId;
+	/** Emits idempotent commands into reproduce.sh */
+	mutating?: boolean;
+	spec: string;
+}
+
+const h = (
+	name: string, tier: HelperTier, domain: HelperDomain, title: string, privilege: string,
+	status: HelperSpec['status'], milestone: MilestoneId, mutating = false
+): HelperSpec => {
+	const dir = { core: '00_core', A: '01_tier_a', B: '02_tier_b', C: '03_tier_c' }[tier];
+	return { name, tier, domain, title, privilege, status, milestone, mutating, spec: `plans/specs/${dir}/${name}.md` };
+};
+
+/** Every binary in the full ULA spec (plans/specs/**). Source of truth for the Helpers module. */
+export const HELPERS: HelperSpec[] = [
+	h('ulad', 'core', 'core', 'Control-plane daemon: LLM router, DLP, store, Web UI, streamer', 'UID ulad, GID ula-net', 'implemented', 'poc'),
+	h('ula-worker', 'core', 'core', 'Isolated worker executor & :99 X11 owner', 'UID ula, ula-worker.slice', 'implemented', 'poc'),
+	h('ula', 'core', 'core', 'Operator CLI & root vault utility', 'ula-operator group', 'implemented', 'poc'),
+	h('ulad-svc', 'core', 'core', 'Windows/macOS elevated Tier C RPC broker', 'SYSTEM / launchd root', 'planned', 'phase3'),
+
+	h('ula-see', 'A', 'perception', '4-tier virtual display perception', 'none', 'implemented', 'poc'),
+	h('ula-gui', 'A', 'perception', 'Human-kinematics mouse & GUI input driver', 'none', 'implemented', 'poc', true),
+	h('ula-launch', 'A', 'perception', ':99-isolated app & terminal launcher', 'none', 'implemented', 'poc'),
+	h('ula-doc', 'A', 'perception', 'Section-indexed documentation & wiki reader', 'none (doc-proxy.sock)', 'implemented', 'poc'),
+	h('ula-slice', 'A', 'perception', 'Deterministic task log slicer', 'none', 'implemented', 'poc'),
+	h('ula-fs', 'A', 'perception', 'Safe workspace filesystem helper', 'none', 'implemented', 'poc'),
+	h('ula-hw-probe', 'A', 'perception', 'Unprivileged hardware & kernel advisor', 'none', 'implemented', 'poc'),
+
+	h('ula-dmesg', 'B', 'B1', 'Kernel ring buffer reader', 'cap_syslog', 'implemented', 'poc'),
+	h('ula-crash-irq-diag', 'B', 'B1', 'Kernel crash, ECC memory & IRQ storm inspector', 'cap_dac_read_search', 'planned', 'm3'),
+	h('ula-proc-diag', 'B', 'B1', 'Process locks, D-state stack & PSI inspector', 'cap_dac_read_search, cap_sys_ptrace', 'planned', 'm3'),
+	h('ula-svc', 'B', 'B2', 'Scoped system service lifecycle controller', 'D-Bus / polkit', 'implemented', 'poc', true),
+	h('ula-journal', 'B', 'B2', 'Filtered system journal reader', 'setgid systemd-journal', 'implemented', 'poc'),
+	h('ula-dmi-acpi', 'B', 'B3', 'SMBIOS/DMI, ACPI tables & GPE storm inspector', 'cap_dac_read_search', 'planned', 'm3'),
+	h('ula-pci-diag', 'B', 'B3', 'PCIe extended config space inspector', 'cap_sys_rawio', 'implemented', 'poc'),
+	h('ula-usb-ctl', 'B', 'B3', 'USB reset, autosuspend & driver rebind', 'cap_dac_override', 'planned', 'm3', true),
+	h('ula-gpu-diag', 'B', 'B3', 'DRM/KMS debugfs & connector EDID inspector', 'cap_dac_read_search', 'planned', 'm3'),
+	h('ula-power-thermal', 'B', 'B3', 'CPU thermal/MSR inspector & governor/ASPM tuner', 'cap_dac_override, cap_sys_rawio', 'planned', 'm3', true),
+	h('ula-kmod', 'B', 'B3', 'Kernel module loader & parameter tester', 'cap_sys_module', 'planned', 'm3', true),
+	h('ula-net-ctl', 'B', 'B4', 'Link, Wi-Fi scan, ethtool & net sysctl controller', 'cap_net_admin', 'implemented', 'poc', true),
+	h('ula-net-diag', 'B', 'B4', 'ICMP, ARP, PMTUD, DHCP dry-run & LLDP', 'cap_net_raw, cap_net_bind_service', 'implemented', 'poc'),
+	h('ula-sock-diag', 'B', 'B4', 'Socket-to-PID / unit ownership inspector', 'cap_sys_ptrace, cap_dac_read_search', 'implemented', 'poc'),
+	h('ula-fw-diag', 'B', 'B4', 'Read-only firewall & conntrack inspector', 'cap_net_admin', 'implemented', 'poc'),
+	h('ula-bt-ctl', 'B', 'B4', 'Bluetooth HCI reset, firmware & safe scan', 'cap_net_admin, cap_net_raw', 'planned', 'm3', true),
+	h('ula-smart-diag', 'B', 'B5', 'Read-only SMART / NVMe health inspector', 'cap_sys_rawio', 'planned', 'm3'),
+	h('ula-fs-diag', 'B', 'B5', 'Superblock, UUID, RAID & LVM metadata inspector', 'cap_dac_read_search', 'planned', 'm3'),
+	h('ula-mount-ctl', 'B', 'B5', 'Scoped read-only diagnostic mount controller', 'udisks2 D-Bus / polkit', 'planned', 'm3'),
+	h('ula-uinput', 'B', 'B6', 'Seat-isolated virtual input & curved mouse fallback', 'setgid ula-uinput', 'implemented', 'poc'),
+	h('ula-input-diag', 'B', 'B6', 'Zero-keylogging input capability inspector', 'setgid (descriptor-only)', 'planned', 'm3'),
+	h('ula-rt-test', 'B', 'B6', 'Real-time audio scheduling & priority helper', 'cap_sys_nice', 'planned', 'm3'),
+	h('ula-time-ctl', 'B', 'B6', 'RTC status & forward-only clock recovery', 'cap_sys_time', 'planned', 'm3', true),
+
+	h('ula-etc-snapshot', 'C', 'C', 'Sanitized /etc & package-manifest git history', 'UID 0 via sudoers', 'implemented', 'poc', true),
+	h('ula-etc-patch', 'C', 'C', 'Validated /etc patcher & blind secret injector', 'UID 0 via sudoers', 'implemented', 'poc', true),
+	h('ula-pkg-install', 'C', 'C', 'Dry-run-checked non-interactive package installer', 'UID 0 via sudoers', 'implemented', 'poc', true),
+	h('ula-pkg-local', 'C', 'C', 'Local DKMS / AUR installer & makepkg shim', 'UID 0 via sudoers', 'planned', 'm2', true),
+	h('ula-fw-install', 'C', 'C', 'Verified firmware installer & initramfs rebuild', 'UID 0 via sudoers', 'planned', 'm2', true),
+	h('ula-cert-op', 'C', 'C', 'Blind TLS, SSH & WireGuard keypair generator', 'UID 0 via sudoers', 'planned', 'm2', true)
+];
+
+export const helperByName = (name: string) => HELPERS.find((x) => x.name === name);

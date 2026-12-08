@@ -1,0 +1,259 @@
+/*
+ * ULA design tokens — "UAC Operations Terminal" theme.
+ *
+ * An homage to the Union Aerospace Corporation consoles of DOOM (2016) / DOOM Eternal:
+ * gunmetal panels with chamfered corners, Argent-energy orange, HUD green/cyan readouts,
+ * hazard striping and condensed uppercase labels. Dark = "Argent ops terminal",
+ * light = "Mars facility white". All marks are original; nothing is copied from the games.
+ *
+ * Structure (unchanged from the Figma-sourced system, file OqHt6CWsPgd2M8RQSxqZyF):
+ * Layer 1 — primitives (--p-*): raw palette. Never used by components.
+ * Layer 2 — Figma variables (--ula-*): Dark (default) / Light modes, same names as Figma.
+ * Layer 3 — semantic aliases (--bg-*, --fg-*, --accent…) consumed by components.
+ *
+ * Contrast (WCAG 2.2): every *-text token and --fg* is ≥ 4.5:1 on canvas, surface, raised,
+ * hover and sunken in its mode; --border-strong and --focus are ≥ 3:1 (1.4.11 / 2.4.7).
+ */
+:root {
+	/* ---------- primitives: gunmetal (dark) ---------- */
+	--p-gun-1000: #080706;
+	--p-gun-950: #0c0b0a;
+	--p-gun-900: #161412;
+	--p-gun-850: #1f1c19;
+	--p-gun-800: #28241f;
+	--p-gun-750: #312c26;
+	--p-gun-700: #3a342e;
+	--p-gun-500: #7a6e62;
+	--p-bone-400: #aa9e91;
+	--p-bone-200: #d2c8bd;
+	--p-bone-50: #f3eee8;
+
+	/* ---------- primitives: facility (light) ---------- */
+	--p-fac-50: #f8f6f3;
+	--p-fac-100: #efebe6;
+	--p-fac-150: #e8e5e0;
+	--p-fac-200: #e5e1db;
+	--p-fac-250: #e0dcd5;
+	--p-fac-300: #d6d0c7;
+	--p-fac-400: #c4bcb1;
+	--p-fac-500: #857a6f;
+	--p-fac-700: #5a5148;
+	--p-fac-800: #3b342d;
+	--p-fac-950: #17130f;
+
+	/* ---------- primitives: role colours ---------- */
+	--p-argent-300: #ff8f4d; /* text on dark */
+	--p-argent-500: #ff6b1a; /* fill on dark (with dark text, 6.9:1) */
+	--p-argent-700: #c2410c; /* fill on light (with white text, 5.2:1) */
+	--p-argent-800: #a83806; /* text on light */
+	--p-hud-300: #5fe39a;
+	--p-hud-500: #2fbf6f;
+	--p-hud-800: #146c35;
+	--p-hazard-300: #ffd24d;
+	--p-hazard-400: #ffc61a;
+	--p-hazard-800: #8a4a00;
+	--p-blood-300: #ff7070;
+	--p-blood-500: #e5292b;
+	--p-blood-800: #b4191b;
+	--p-praetor-300: #5ad8ec; /* cyan HUD — vault handles, quota, previews */
+	--p-praetor-500: #19b4cc;
+	--p-praetor-800: #0b6378;
+	--p-focus-dark: #ffd23f;
+	--p-focus-light: #0b0a09;
+
+	/* ---------- spacing (4px base) ---------- */
+	--space-0: 0;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-8: 32px;
+	--space-10: 40px;
+	--space-12: 48px;
+
+	/* ---------- shape: industrial, near-square + chamfers ---------- */
+	--ula-radius-sm: 2px;
+	--ula-radius-md: 3px;
+	--ula-radius-lg: 4px;
+	--ula-radius-full: 999px;
+	--radius-sm: var(--ula-radius-sm);
+	--radius-md: var(--ula-radius-md);
+	--radius-lg: var(--ula-radius-lg);
+	--radius-full: var(--ula-radius-full);
+	/* chamfer size for clipped-corner panels (see .frame in base.css) */
+	--cut-sm: 6px;
+	--cut-md: 10px;
+	--cut-lg: 16px;
+
+	/* ---------- typography ---------- */
+	--font-display: 'Chakra Petch', 'Bahnschrift', 'Arial Narrow', system-ui, sans-serif;
+	--font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+
+	--text-display: 700 30px/36px var(--font-display);
+	--text-title: 600 20px/28px var(--font-display);
+	--text-heading: 600 15px/22px var(--font-display);
+	--text-body: 400 14px/22px var(--font-sans);
+	--text-label: 600 13px/18px var(--font-display);
+	--text-caption: 500 12px/18px var(--font-sans);
+	--text-code: 400 13px/20px var(--font-mono);
+	--text-badge: 500 11.5px/16px var(--font-mono);
+	--tracking-caps: 0.08em;
+
+	--duration-fast: 120ms;
+	--duration-base: 200ms;
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	--sidebar-width: 256px;
+	--topbar-height: 56px;
+	--content-max: 1440px;
+}
+
+/* ---------- Dark: "Argent ops terminal" (default) ---------- */
+:root,
+[data-theme='dark'] {
+	color-scheme: dark;
+	--ula-bg: var(--p-gun-950);
+	--ula-surface: var(--p-gun-900);
+	--ula-elevated: var(--p-gun-850);
+	--ula-border: var(--p-gun-700);
+	--ula-text-primary: var(--p-bone-50); /* 15.9:1 on surface */
+	--ula-text-secondary: var(--p-bone-200); /* 11.1:1 */
+	--ula-text-muted: var(--p-bone-400); /* 7.0:1 */
+	--ula-primary: var(--p-argent-500);
+	--ula-focus-ring: var(--p-focus-dark);
+	--ula-success: var(--p-hud-500);
+	--ula-warning: var(--p-hazard-400);
+	--ula-danger: var(--p-blood-500);
+	--ula-quota: var(--p-praetor-500);
+
+	--accent-text: var(--p-argent-300);
+	--success-text: var(--p-hud-300);
+	--warning-text: var(--p-hazard-300);
+	--danger-text: var(--p-blood-300);
+	--quota-text: var(--p-praetor-300);
+
+	--fg-on-accent: #140800;
+	--accent-hover: #ff8236;
+	--bg-sunken: var(--p-gun-1000);
+	--bg-hover: var(--p-gun-800);
+	--bg-active: var(--p-gun-750);
+	--border-strong: var(--p-gun-500); /* 3.7:1 — input boundaries */
+	--soft-alpha: 0.14;
+
+	--shadow-sm: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.5);
+	--shadow-md: 0 12px 32px rgb(0 0 0 / 0.6);
+	--glow: 0 0 18px color-mix(in srgb, var(--ula-primary) 35%, transparent);
+	--scrim: rgb(4 3 2 / 0.75);
+	--grid-line: rgb(255 140 60 / 0.035);
+	--scanline: rgb(255 255 255 / 0.012);
+}
+
+/* ---------- Light: "Mars facility white" ---------- */
+[data-theme='light'] {
+	color-scheme: light;
+	--ula-bg: var(--p-fac-150);
+	--ula-surface: var(--p-fac-50);
+	--ula-elevated: var(--p-fac-100);
+	--ula-border: var(--p-fac-400);
+	--ula-text-primary: var(--p-fac-950);
+	--ula-text-secondary: var(--p-fac-800);
+	--ula-text-muted: var(--p-fac-700);
+	--ula-primary: var(--p-argent-700);
+	--ula-focus-ring: var(--p-focus-light);
+	--ula-success: var(--p-hud-500);
+	--ula-warning: var(--p-hazard-400);
+	--ula-danger: var(--p-blood-500);
+	--ula-quota: var(--p-praetor-500);
+
+	--accent-text: var(--p-argent-800);
+	--success-text: var(--p-hud-800);
+	--warning-text: var(--p-hazard-800);
+	--danger-text: var(--p-blood-800);
+	--quota-text: var(--p-praetor-800);
+
+	--fg-on-accent: #ffffff;
+	--accent-hover: #a83806;
+	--bg-sunken: var(--p-fac-250);
+	--bg-hover: var(--p-fac-200);
+	--bg-active: var(--p-fac-300);
+	--border-strong: var(--p-fac-500); /* 3.1:1+ */
+	--soft-alpha: 0.12;
+
+	--shadow-sm: 0 1px 2px rgb(40 30 20 / 0.08);
+	--shadow-md: 0 12px 28px rgb(40 30 20 / 0.16);
+	--glow: none;
+	--scrim: rgb(23 19 15 / 0.5);
+	--grid-line: rgb(60 45 30 / 0.05);
+	--scanline: transparent;
+}
+
+/* ---------- semantic aliases used by components ---------- */
+:root,
+[data-theme] {
+	--bg-canvas: var(--ula-bg);
+	--bg-surface: var(--ula-surface);
+	--bg-raised: var(--ula-elevated);
+	--border: var(--ula-border);
+
+	--fg: var(--ula-text-primary);
+	--fg-muted: var(--ula-text-secondary);
+	--fg-subtle: var(--ula-text-muted);
+
+	--accent: var(--ula-primary);
+	--accent-soft: color-mix(in srgb, var(--ula-primary) calc(var(--soft-alpha) * 100%), transparent);
+
+	/* quota pause (429), vault handles and previews: Praetor cyan */
+	--accent-2: var(--quota-text);
+	--accent-2-soft: color-mix(in srgb, var(--ula-quota) calc(var(--soft-alpha) * 100%), transparent);
+
+	--info: var(--accent-text);
+	--info-soft: var(--accent-soft);
+	--success: var(--success-text);
+	--success-soft: color-mix(in srgb, var(--ula-success) calc(var(--soft-alpha) * 100%), transparent);
+	--warning: var(--warning-text);
+	--warning-soft: color-mix(in srgb, var(--ula-warning) calc(var(--soft-alpha) * 100%), transparent);
+	--danger: var(--danger-text);
+	--danger-soft: color-mix(in srgb, var(--ula-danger) calc(var(--soft-alpha) * 100%), transparent);
+
+	/* Privilege tiers: A = HUD green, B = Argent orange, C = hazard yellow. Danger stays for errors. */
+	--tier-a: var(--success-text);
+	--tier-a-soft: var(--success-soft);
+	--tier-b: var(--accent-text);
+	--tier-b-soft: var(--accent-soft);
+	--tier-c: var(--warning-text);
+	--tier-c-soft: var(--warning-soft);
+
+	/* hazard stripe (decorative) */
+	--hazard: repeating-linear-gradient(
+		-45deg,
+		var(--ula-warning) 0 8px,
+		#15110a 8px 16px
+	);
+
+	/* Focus: real outline (survives forced-colors), never box-shadow only. */
+	--focus: var(--ula-focus-ring);
+	--focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--focus);
+}
+
+/* Users who ask for more contrast get crisper borders and brighter secondary text. */
+@media (prefers-contrast: more) {
+	:root,
+	[data-theme='dark'] {
+		--ula-border: var(--p-gun-500);
+		--border-strong: var(--p-bone-400);
+		--ula-text-secondary: var(--p-bone-50);
+		--ula-text-muted: var(--p-bone-200);
+		--grid-line: transparent;
+		--scanline: transparent;
+	}
+	[data-theme='light'] {
+		--ula-border: var(--p-fac-500);
+		--border-strong: var(--p-fac-800);
+		--ula-text-secondary: var(--p-fac-950);
+		--ula-text-muted: var(--p-fac-800);
+		--grid-line: transparent;
+	}
+}
