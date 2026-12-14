@@ -10,37 +10,17 @@ build/
 └── _app/immutable/…                         hashed JS/CSS (+ .gz / .br)
 ```
 
-## Option A: vendor the build into ulad (recommended)
+## How ulad serves it (implemented)
 
-1. Copy or sync `build/` to `UserLevelAssistant/internal/webui/dist/` (e.g. `make dashboard` running `npm --prefix ../ula-dashboard run build && rsync -a --delete ../ula-dashboard/build/ internal/webui/dist/`).
-2. Replace `handleIndex` with a file server over the embedded FS:
+1. UserLevelAssistant's `make dashboard` (`scripts/build-dashboard.sh`) fetches the commit pinned as `DASHBOARD_REF`, runs `npm ci && npm run build` with `ULA_DASHBOARD_VERSION=<commit>`, and syncs `build/` to `internal/webui/dist/` without the `.gz`/`.br` copies (pointless over loopback). The result is committed; CI's `make dashboard-check` verifies it byte for byte.
+2. [`internal/webui/ui.go`](https://github.com/reDEIfabbri/UserLevelAssistant/blob/main/internal/webui/ui.go) embeds `all:dist` and serves it from `handleIndex`:
+   - `/` → `index.html`; `/tasks` → `tasks.html` (prerendered shell); other extension-less paths → `200.html` (SPA fallback); a missing file with an extension → 404
+   - unknown `/api/*` and `/stream.*` paths stay **404**, never the SPA fallback, because the client reads 404 as "feature not available"
+   - `_app/immutable/*` is cached for a year, everything else is `no-cache`
+   - only `GET`/`HEAD`
+3. Every response also carries `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` (a `<meta>` CSP cannot forbid framing), `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
 
-```go
-//go:embed all:dist
-var distFS embed.FS
-
-func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	sub, _ := fs.Sub(distFS, "dist")
-	p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	switch {
-	case p == "" || p == ".":
-		p = "index.html"
-	case !strings.Contains(path.Base(p), "."):
-		p += ".html" // /tasks → tasks.html (prerendered shell)
-	}
-	if _, err := fs.Stat(sub, p); err != nil {
-		p = "200.html" // SPA fallback
-	}
-	if strings.HasPrefix(p, "_app/immutable/") {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
-		w.Header().Set("Cache-Control", "no-cache")
-	}
-	http.ServeFileFS(w, r, sub, p)
-}
-```
-
-`/api/*` and `/stream.*` are registered on more specific patterns, so they keep precedence. Keep the old `indexHTML` behind a build tag (e.g. `-tags legacyui`) until the new UI reaches parity for testing.
+The previous single-page UI is still available in ulad with `go build -tags legacyui`.
 
 ## Option B: separate static server (development only)
 

@@ -1,6 +1,6 @@
 # ULA Operator Dashboard
 
-The web console for [UserLevelAssistant](../UserLevelAssistant) (`ulad`). It's a static SvelteKit SPA that `ulad` embeds and serves on `127.0.0.1:8420`, next to its `/api/*` routes and the `:99` streams.
+The web console for [UserLevelAssistant](https://github.com/reDEIfabbri/UserLevelAssistant) (`ulad`). It's a static SvelteKit SPA that `ulad` embeds and serves on `127.0.0.1:8420`, next to its `/api/*` routes and the `:99` streams. `ulad` ships a build of a **pinned commit** of this repo (see [Shipping a change](#shipping-a-change-to-ulad)).
 
 It covers the **full ULA spec**, not only what `ulad` implements today. Each feature that doesn't have a backend yet renders against preview data with a visible **"Preview · planned for Mx"** banner. When `ulad` starts advertising that capability, the same screen switches to live data with no UI change.
 
@@ -31,6 +31,18 @@ npm run build   # → build/ (static, precompressed .gz/.br), ready for go:embed
 
 > **`noexec` drives.** If the checkout lives on a `noexec` mount (for example an NTFS/fuseblk data drive), Node can't load Vite's native Rolldown addon. `scripts/install-deps.sh` installs `node_modules` under `~/.cache/ula-dashboard` and symlinks it in. Plain `npm install <pkg>` replaces that symlink, so to add a dependency, edit `package.json` and re-run the script.
 
+## Shipping a change to ulad
+
+UserLevelAssistant vendors a build of one pinned commit of this repo into `internal/webui/dist/` and embeds it with `go:embed`, so installing ULA never needs Node.js. After pushing a change here, in the UserLevelAssistant checkout:
+
+```sh
+# set DASHBOARD_REF in the Makefile to the new commit, then
+make dashboard            # builds that commit from GitHub into internal/webui/dist/
+git add Makefile internal/webui/dist && git commit
+```
+
+Builds are reproducible: `make dashboard` sets `ULA_DASHBOARD_VERSION` to the commit, which becomes SvelteKit's `version.name`, and CI (`make dashboard-check`) rebuilds the pin and fails if `dist/` differs. Push this repo before the UserLevelAssistant commit that pins it. While developing, `make dashboard DASHBOARD_DIR=../ula-dashboard` builds a local checkout as it is.
+
 ## Layout
 
 ```text
@@ -53,4 +65,4 @@ src/
 Further reading:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): module system, data flow, design tokens, how to add a module.
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md): existing endpoints, plus the proposed endpoints `ulad` needs for every planned module.
-- [docs/ULAD_INTEGRATION.md](docs/ULAD_INTEGRATION.md): embedding `build/` into `ulad` with `go:embed`.
+- [docs/ULAD_INTEGRATION.md](docs/ULAD_INTEGRATION.md): how `ulad` embeds and serves `build/`.

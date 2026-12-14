@@ -40,7 +40,9 @@
 		void run(customTool, args);
 	}
 
-	const vlcUrl = $derived(`${location.origin}${api.display.mpegtsUrl()}`);
+	// Players can't log in, so ulad also accepts the operator token as ?token=
+	// on the stream routes. Never fill in the real token here: the URL is a credential.
+	const vlcUrl = $derived(`${location.origin}${api.display.mpegtsUrl()}?token=<ula token>`);
 </script>
 
 <PageHeader
@@ -92,10 +94,12 @@
 				<div>
 					<div class="muted small">VLC (MPEG-TS)</div>
 					<code>{vlcUrl}</code>
+					<div class="muted small">Replace &lt;ula token&gt; with the output of <code>ula token</code>. Anyone with the full URL can watch.</div>
 				</div>
 				<div>
 					<div class="muted small">VNC (loopback only)</div>
 					<code>127.0.0.1:5900</code>
+					<div class="muted small">Password: <code>cat /run/ula/x11/vnc.passwd</code> (ula-operator group)</div>
 				</div>
 			</div>
 		</Card>

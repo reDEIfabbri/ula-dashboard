@@ -4,7 +4,7 @@ TypeScript source of truth: [`src/lib/api/types.ts`](../src/lib/api/types.ts). F
 
 All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes require the operator token: cookie `ula_operator_token`, `Authorization: Bearer`, or `X-ULA-Token`.
 
-## 1. Implemented (MVP Milestone 1): `internal/webui/webui.go`
+## 1. Implemented: `internal/webui/` in UserLevelAssistant
 
 | Method | Path | Body / query | Response | Slice |
 | :--- | :--- | :--- | :--- | :--- |
@@ -23,6 +23,8 @@ All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes re
 | POST | `/api/pref` | `{key, value}` | prefs map | `prefs.set` |
 | POST | `/api/gui` | `{tool: ula-see\|ula-gui, args}` | `GuiActionResult` | `display.action` |
 | GET | `/stream.mjpeg`, `/stream.ts` | | stream / 503 | `display.*Url` |
+| GET | `/api/capabilities` | | `Capabilities` `{version, platform, features[]}` | `system.capabilities` |
+| GET | `/api/events` | | SSE: `data:` = `{"type":"snapshot","data":DaemonSnapshot}` on connect and on every change, `: keep-alive` comments every 15 s | `system.subscribe` |
 
 ## 2. Proposed (needed by planned modules)
 
@@ -30,8 +32,6 @@ Unknown routes on a Milestone-1 ulad fall through to `handleIndex` → 404, and 
 
 | FeatureId | Method / path | Response type | Module | Milestone |
 | :--- | :--- | :--- | :--- | :--- |
-| *(all)* | GET `/api/capabilities` | `Capabilities` `{version, platform, features[]}` | shell | next |
-| `events_sse` | GET `/api/events` (SSE, `data:` = `DaemonEvent` JSON) | `DaemonEvent` | daemon store | next |
 | `quota_status` | GET `/api/quota` | `QuotaStatus` | Brain | M2 |
 | `oauth_device` | POST `/api/oauth/device` `{provider}`, GET `/api/oauth/device?provider=` | `DeviceCodeFlow` | Brain | M2 |
 | `dlp_status` | GET `/api/dlp` | `DlpStatus` | Vault | M2 |
@@ -44,7 +44,7 @@ Unknown routes on a Milestone-1 ulad fall through to `handleIndex` → 404, and 
 
 ### Notes for the Go side
 
-- **Capabilities** is the only change needed to start lighting up modules incrementally. A static list in `routes()` is enough.
-- **SSE** should emit a full `{"type":"snapshot","data":…}` on connect, then deltas. The client falls back to polling on any error.
+- **Capabilities** (`internal/webui/capabilities.go`): add a module's `FeatureId` there in the same change that adds its route.
+- **SSE** (`internal/webui/events.go`) currently sends full snapshots only (on connect and whenever the snapshot changes); `task`/`audit`/`quota` deltas are future work. The client falls back to polling on any error.
 - **Doctor / helpers / platform** are read-only. They don't need operator auth, but they must still go through `writeScrubbedJSON`.
 - **etc diff** must use `ula-etc-snapshot`'s sanitized history (secrets already masked), never raw `/etc`.
