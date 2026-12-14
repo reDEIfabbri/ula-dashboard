@@ -7,3 +7,4 @@ node_modules
 !.env.example
 vite.config.*.timestamp-*
 .DS_Store
+ula-dashboard.code-workspace
