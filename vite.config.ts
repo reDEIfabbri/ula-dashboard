@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			sveltekit({
 				adapter: adapter({ pages: 'build', assets: 'build', fallback: '200.html', precompress: true }),
+				// Reproducible builds: UserLevelAssistant's `make dashboard` sets this to
+				// the pinned commit so the vendored copy can be verified byte for byte.
+				version: { name: process.env.ULA_DASHBOARD_VERSION || Date.now().toString() },
 				// Loopback-only operator UI: lock down what the page may load.
 				csp: {
 					mode: 'hash',
