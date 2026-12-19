@@ -141,9 +141,12 @@ export function reasonLabel(reason: ApprovalReason | undefined): { text: string;
 }
 
 /** What rollback does (or cannot do) for this helper's change, shown next to Approve. */
-export function rollbackNote(tool: string): string | undefined {
+export function rollbackNote(tool: string, command = ''): string | undefined {
 	switch (tool) {
 		case 'ula-etc-patch':
+			if (/(^|\s)--grub-rebuild(\s|$)/.test(command)) {
+				return "Regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev.";
+			}
 			return 'A pre/post /etc snapshot is taken for rollback.';
 		case 'ula-pkg-install':
 		case 'ula-pkg-local':

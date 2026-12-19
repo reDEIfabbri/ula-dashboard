@@ -114,4 +114,12 @@ describe('rollbackNote', () => {
 		expect(rollbackNote('ula-kmod')).toMatch(/kernel code/);
 		expect(rollbackNote('ula-see')).toBeUndefined();
 	});
+
+	it('explains an etc-patch --grub-rebuild (UserLevelAssistant 9a2be06)', () => {
+		const r = parseFull({ pending_command: 'ula-etc-patch --grub-rebuild', pending_tool: 'ula-etc-patch', approval_reason: 'policy' });
+		expect(r.command).toBe('ula-etc-patch --grub-rebuild');
+		expect(r.report).toBeUndefined();
+		expect(rollbackNote(r.tool, r.command)).toMatch(/GRUB's boot menu.*grub\.cfg\.ula-prev/);
+		expect(rollbackNote('ula-etc-patch', 'ula-etc-patch --target /etc/default/grub')).toMatch(/snapshot/);
+	});
 });

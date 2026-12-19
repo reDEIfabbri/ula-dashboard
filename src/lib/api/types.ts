@@ -102,6 +102,12 @@ export interface DaemonSnapshot {
 	secret_names: string[] | null;
 	/** Always an array when ulad has `vault_bind`; missing from older builds. */
 	secret_bindings?: SecretBinding[];
+	/**
+	 * ulad ≥ a569c60: the stored secrets ulad uses itself (provider API keys, `*_oauth_access_token`,
+	 * `*_oauth_refresh_token`), sorted. Also listed in `secret_names`. Binding one is refused (400).
+	 * Missing from older builds.
+	 */
+	internal_secret_names?: string[];
 	prefs: Record<string, string>;
 	brain: BrainConfig;
 	active_viewers: number;

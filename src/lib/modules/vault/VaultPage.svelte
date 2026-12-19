@@ -14,7 +14,7 @@
 	import DlpLayers from './DlpLayers.svelte';
 	import BindSecretForm from './BindSecretForm.svelte';
 	import Badge from '../../ui/Badge.svelte';
-	import { bindingsByName, displayTarget, isBrainKey } from '../../domain/vault-bindings.ts';
+	import { bindingsByName, displayTarget, internalSecretNames } from '../../domain/vault-bindings.ts';
 	import type { SecretBinding } from '../../api/index.ts';
 	import { tick } from 'svelte';
 
@@ -22,6 +22,7 @@
 	/** ulad ≥ 23da445: bindings are live and editable here; older builds only get the CLI note. */
 	const canBind = $derived(daemon.has('vault_bind'));
 	const byName = $derived(bindingsByName(daemon.snapshot?.secret_bindings));
+	const internal = $derived(internalSecretNames(daemon.snapshot));
 	let bindPreset = $state('');
 	let unbinding = $state<string | null>(null);
 
@@ -84,8 +85,8 @@
 							<div class="secret-row">
 								<Icon name="lock" size={15} />
 								<code class="handle">{`{{ULA_SECRET:${n}}}`}</code>
-								{#if isBrainKey(n)}
-									<Badge title="LLM provider key: ulad uses it itself and never writes it into /etc, so it needs no binding">brain key</Badge>
+								{#if internal.has(n)}
+									<Badge title="LLM credential: ulad uses it itself and never writes it into /etc, so it cannot be bound">brain key</Badge>
 								{:else if canBind && !bound.length}
 									<Badge tone="warning" title="ula-etc-patch refuses secrets without a binding, so this one cannot be written into any /etc file">unbound</Badge>
 									<Button variant="ghost" size="sm" onclick={() => startBind(n)}>Bind…<span class="visually-hidden">{' '}{n}</span></Button>
@@ -158,7 +159,7 @@
 
 		{#if canBind}
 			<Card title="Bind a secret" subtitle="Where a secret may be written, and for which Wi-Fi network">
-				<BindSecretForm {names} bind:preset={bindPreset} />
+				<BindSecretForm {names} {internal} bind:preset={bindPreset} />
 			</Card>
 		{/if}
 	</div>

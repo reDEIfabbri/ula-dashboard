@@ -1,12 +1,21 @@
-import type { SecretBinding } from '../api/types.ts';
+import type { DaemonSnapshot, SecretBinding } from '../api/types.ts';
 import { PROVIDERS } from './providers.ts';
 
 /**
- * LLM provider keys live in the same vault, but ulad uses them itself (cmd/ulad hasVaultSecret);
- * they are never written into /etc, so they need no binding and must not get the "unbound" warning.
+ * Fallback for ulad builds older than a569c60, which do not send `internal_secret_names`:
+ * the LLM provider keys from the local provider table.
  */
 export const BRAIN_KEY_NAMES: ReadonlySet<string> = new Set(PROVIDERS.flatMap((p) => (p.vaultKey ? [p.vaultKey] : [])));
-export const isBrainKey = (name: string) => BRAIN_KEY_NAMES.has(name);
+
+/**
+ * Secrets ulad uses itself (LLM API keys, OAuth tokens). They are never written into /etc, ulad
+ * refuses to bind them, and they must not get the "unbound" warning. ulad ≥ a569c60 says which
+ * ones they are (`DaemonSnapshot.internal_secret_names`); older builds fall back to BRAIN_KEY_NAMES.
+ */
+export function internalSecretNames(snapshot: Pick<DaemonSnapshot, 'internal_secret_names'> | null | undefined): ReadonlySet<string> {
+	const names = snapshot?.internal_secret_names;
+	return Array.isArray(names) ? new Set(names) : BRAIN_KEY_NAMES;
+}
 
 /**
  * Mirror of NormalizeBinding in UserLevelAssistant internal/dlp/bindings.go (checked at 6d0fff6),
