@@ -23,7 +23,7 @@ export function createMockApi(): UlaApi {
 	const prefs: Record<string, string> = { approval_policy: 'tier_c_all' };
 	let brain = structuredClone(fx.fixtureBrain);
 	let authed = true;
-	let seq = 10;
+	let seq = 11;
 
 	// advance running tasks so the UI shows live movement
 	setInterval(() => {
@@ -104,6 +104,8 @@ export function createMockApi(): UlaApi {
 				const t = find(id);
 				t.pending_approval = false;
 				t.pending_command = undefined;
+				t.pending_tool = undefined;
+				t.approval_reason = undefined;
 				t.state = allow ? 'running' : 'denied';
 				await delay(null);
 			},

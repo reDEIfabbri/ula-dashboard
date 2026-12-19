@@ -68,5 +68,30 @@ export const FW_INSTALL_PENDING = [
 	`FW_INSPECT_OK src=iwlwifi-cc-a0-77.ucode sha256=${SHA_FW}`
 ].join('\n');
 
-/** A plain command line: no report. */
+const SHA_ETC = 'c41d7e09b2a85f3e6d10c94a7b2e58f13d6a0c9e7b45f21d8a3c6e09f7b14d25';
+
+/** ula-etc-patch previewed with --diff (ulad ≥ d76e72b). Format from helpers/tier_c/ula-etc-patch.c. */
+export const ETC_PATCH_DIFF_PENDING = [
+	`ula-etc-patch --target /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection --template /var/lib/ula/tasks/task-0010/work/MyWorkshopNet.nmconnection --mode 0600 --sha256 ${SHA_ETC}`,
+	'',
+	`ETC_DIFF target=/etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection status=changed mode_before=0600 mode_after=0600 added=3 removed=2 secrets=[wifi_psk] sha256=${SHA_ETC}`,
+	'--- /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection',
+	'+++ /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection (after patch)',
+	'@@ -4,9 +4,10 @@',
+	' type=wifi',
+	' interface-name=wlan0',
+	' ',
+	' [wifi]',
+	'-mode=adhoc',
+	'+mode=infrastructure',
+	' ssid=MyWorkshopNet',
+	' ',
+	' [wifi-security]',
+	'-key-mgmt=none',
+	'+key-mgmt=wpa-psk',
+	'+psk={{ULA_SECRET:wifi_psk}}',
+	'ETC_DIFF_NOTE values of password/key settings are hidden; {{ULA_SECRET:...}} placeholders are filled in only when the patch is written'
+].join('\n');
+
+/** A bare command line, as older ulad builds sent for ula-etc-patch: no report. */
 export const ETC_PATCH_PENDING = 'ula-etc-patch /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection --set wifi-security.psk={{ULA_SECRET:wifi_psk}}';
