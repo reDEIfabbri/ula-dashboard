@@ -114,6 +114,35 @@ export interface AuthStatus {
 
 export type ApprovalPolicy = 'tier_c_pkg' | 'tier_c_all' | 'auto';
 
+/** webui.FetchLogEntry — one ula-fetch download (GET /api/fetch-log, ulad ≥ 4a7b019). */
+export interface FetchLogEntry {
+	sha256: string;
+	/** Scrubbed by ulad. */
+	url: string;
+	/** RFC 3339 UTC. */
+	time: string;
+	/** Task that ran ula-fetch; missing for downloads recorded before ulad kept task ids. */
+	task?: string;
+}
+
+export type FetchMode = 'off' | 'allowlist' | 'sources' | 'any';
+
+/**
+ * webui.FetchPolicyView — the read-only [fetch] policy (GET /api/fetch-policy, ulad ≥ 4a7b019).
+ * ulad always sends the lists as arrays; `null` is tolerated defensively (see normalizePolicy).
+ */
+export interface FetchPolicy {
+	mode: FetchMode | (string & {});
+	allowed_hosts: string[] | null;
+	allowed_ports: number[] | null;
+	allow_plain_http: boolean;
+	max_bytes: number;
+	/** apt/pacman started by ULA go through ulad's proxy. */
+	package_proxy: boolean;
+	/** Mirror hosts from the apt/pacman sources; filled only in mode "sources". */
+	source_hosts: string[] | null;
+}
+
 /**
  * TaskSnapshot.approval_reason: "always" (asks under every approval_policy: local packages,
  * firmware, kernel modules), "policy" (the current approval_policy) or "requested" (the AI asked).
@@ -146,6 +175,8 @@ export type FeatureId =
 	| 'prefs'
 	| 'gui_actions'
 	| 'vault_bind' // /api/secret/bind|unbind + DaemonSnapshot.secret_bindings (implemented, 23da445)
+	| 'fetch_log' // GET /api/fetch-log (implemented, 4a7b019)
+	| 'fetch_policy' // GET /api/fetch-policy (implemented, 4a7b019)
 	| 'stream_mjpeg'
 	| 'stream_ts'
 	| 'events_sse' // push updates instead of 2.5s polling

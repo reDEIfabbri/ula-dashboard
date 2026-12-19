@@ -5,7 +5,7 @@ import * as fx from './fixtures.ts';
 import { normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
 
 const ALL_FEATURES: FeatureId[] = [
-	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'prefs', 'gui_actions',
+	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'fetch_log', 'fetch_policy', 'prefs', 'gui_actions',
 	'stream_mjpeg', 'stream_ts', 'events_sse', 'helpers_inventory', 'quota_status', 'oauth_device',
 	'doctor', 'platform', 'fact_cache', 'recipes', 'dlp_status', 'etc_history'
 ];
@@ -158,6 +158,10 @@ export function createMockApi(): UlaApi {
 				return delay(before - bindings.length);
 			},
 			dlp: () => delay({ ...fx.fixtureDlp, needles: secrets.size })
+		},
+		fetch: {
+			log: () => delay(fx.fixtureFetchLog),
+			policy: () => delay(fx.fixtureFetchPolicy)
 		},
 		prefs: {
 			set: async (key, value) => {

@@ -4,6 +4,8 @@ import type {
 	DlpStatus,
 	DoctorReport,
 	EtcCommit,
+	FetchLogEntry,
+	FetchPolicy,
 	HelperStatus,
 	PlatformInfo,
 	QuotaStatus,
@@ -12,7 +14,7 @@ import type {
 	TaskSnapshot
 } from '../types.ts';
 import { HELPERS } from '../../domain/helpers.ts';
-import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from './inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
@@ -174,6 +176,27 @@ export const fixtureFacts: Record<string, string> = {
 	SECRETS: 'wifi_psk,db_admin_pass,openrouter_api_key',
 	PREF: 'approval_policy=tier_c_all',
 	FSMAP: '/etc/NetworkManager /etc/pipewire /etc/wireguard /srv/www'
+};
+
+/**
+ * Newest first, as ulad sends it. The firmware entry matches FW_INSTALL_PENDING's PROVENANCE;
+ * the Acme .deb from PKG_LOCAL_PENDING is deliberately absent (it was not downloaded by ula-fetch).
+ */
+export const fixtureFetchLog: FetchLogEntry[] = [
+	{ sha256: SHA_FW, url: 'https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/iwlwifi-cc-a0-77.ucode', time: '2026-12-19T09:41:07Z', task: 'task-0008' },
+	{ sha256: '5e0a91c7d24b8f36a1e09c5d7b2f48e13a6c90d5f7b21e84c3a69d05e7f1b2a4', url: 'https://github.com/wireguard/wireguard-tools/releases/download/v1.0.20250521/wireguard-tools-1.0.20250521.tar.xz', time: '2026-12-19T06:12:44Z', task: 'task-0006' },
+	{ sha256: 'a2d47f0e9c13b85e6d2a70f4c91b3e58d06a7c2f4e18b95d3c7a60e2f9b14d83', url: 'https://deb.debian.org/debian/pool/main/p/pipewire/pipewire-jack_1.4.2-1_amd64.deb', time: '2026-12-18T21:03:19Z', task: 'task-0007' },
+	{ sha256: 'f81c06b3e7a94d25c0e8b17f3a62d94e5b07c1a8f3d26e90b4c75a18e2d03f6b', url: 'https://downloadmirror.intel.com/30196/eng/ax200-bt-firmware.zip', time: '2026-12-02T14:27:55Z' }
+];
+
+export const fixtureFetchPolicy: FetchPolicy = {
+	mode: 'sources',
+	allowed_hosts: ['github.com', 'objects.githubusercontent.com', 'git.kernel.org', '*.intel.com'],
+	allowed_ports: [80, 443],
+	allow_plain_http: true,
+	max_bytes: 536870912,
+	package_proxy: true,
+	source_hosts: ['deb.debian.org', 'security.debian.org', 'http.kali.org']
 };
 
 /** wifi_psk is bound; the others are not, so the "unbound" warning shows. */

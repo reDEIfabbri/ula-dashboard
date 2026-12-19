@@ -25,6 +25,8 @@ All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes re
 | POST | `/api/secret/bind` | `{name, target, ssid, domain?}` (`eap_domain` accepted as an alias) | `{ok, binding: SecretBinding}`; `404` no such secret, `400` invalid field (text = reason). Feature `vault_bind` | `vault.bind` |
 | POST | `/api/secret/unbind` | `{name, target?}` (no target: all of that secret's bindings) | `{removed: n, name}` | `vault.unbind` |
 | POST | `/api/pref` | `{key, value}` | prefs map | `prefs.set` |
+| GET | `/api/fetch-log` | | `FetchLogEntry[]` `{sha256, url, time, task?}`, newest first, at most 500. Feature `fetch_log` | `fetch.log` |
+| GET | `/api/fetch-policy` | | `FetchPolicy` (read-only; set in `/etc/ula/config.toml` `[fetch]`). Feature `fetch_policy` | `fetch.policy` |
 | POST | `/api/gui` | `{tool: ula-see\|ula-gui, args}` | `GuiActionResult` | `display.action` |
 | GET | `/stream.mjpeg`, `/stream.ts` | | stream / 503 | `display.*Url` |
 | GET | `/api/capabilities` | | `Capabilities` `{version, platform, features[]}` | `system.capabilities` |
