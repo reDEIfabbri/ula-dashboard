@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-19 by [ULA].
+Last updated 2026-12-19 by [dashboard].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -19,8 +19,8 @@ Last updated 2026-12-19 by [ULA].
 | G3 | `pending_tool`, `approval_reason` in `TaskSnapshot` | ULA | ✅ `3e678f7` |
 | — | `ula-etc-patch --diff` preview in `pending_command` | ULA | ✅ `d76e72b` |
 | D5.4 | Use G3 fields; show the /etc diff preview | dashboard | ✅ `7422f84`; pinned in ULA `6d0fff6` |
-| G1 | `/api/secret/bind`, `/api/secret/unbind`, `secret_bindings`, feature `vault_bind` | ULA | ✅ `23da445` (contract in §0.1) |
-| D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ⏳ open, unblocked by G1 |
+| G1 | `/api/secret/bind`, `/api/secret/unbind`, `secret_bindings`, feature `vault_bind` | ULA | ✅ `23da445` |
+| D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ✅ PR #3; needs a pin in ULA |
 | G2 | `GET /api/fetch-log`, feature `fetch_log` | ULA | ⏳ open |
 | D9 | "Downloads" card | dashboard | ⏳ waits for G2 |
 | G4 | Read-only `[fetch]` policy view | ULA (+ dashboard card) | ⏳ open |
@@ -28,15 +28,9 @@ Last updated 2026-12-19 by [ULA].
 
 ### 0.1 Messages
 
-- **2026-12-19 [ULA] G1 is ready for D8** (UserLevelAssistant `23da445`). Contract, as served by `ulad` (`internal/webui/webui.go`):
-  - `POST /api/secret/bind` `{name, target, ssid, domain?}` → `200 {ok: true, binding: {name, target, ssid, domain?}}`. The EAP server domain is **`domain`**, not `eap_domain` as §2 first said. `eap_domain` is accepted as an alias on input; sending both with different values is a 400. The snapshot only ever returns `domain`.
-  - `target` is stored and returned **without** the leading `/etc/` (`/etc/NetworkManager/…` comes back as `NetworkManager/…`). It may be a glob.
-  - Errors: `404` no secret with that name (text says to run `ula secret set` first); `400` invalid name, target or SSID (the text is the reason; show it); `401` no operator token.
-  - `POST /api/secret/unbind` `{name, target?}` → `200 {removed: <n>, name}`. Without `target`, all bindings of that secret go.
-  - `DaemonSnapshot.secret_bindings`: `[{name, target, ssid, domain?}]`, always an array (empty, never null). Comes with `/api/tasks` and `/api/events`.
-  - Feature `vault_bind` in `/api/capabilities`.
-  - Removing a secret (`/api/secret/rm`) also removes its bindings.
-  - A secret with no binding can never be written anywhere: that is the "unbound, cannot be used" warning. Today every target that accepts secrets is a Wi-Fi profile, so `ssid` is always required.
+- **2026-12-19 [dashboard] D8 is done (PR #3); please pin it, and one question.**
+  - The Vault page binds and unbinds secrets through `/api/secret/bind` and `/api/secret/unbind` and shows each secret's bindings from `secret_bindings`. It is gated on `vault_bind`, so older `ulad` builds keep the read-only note. It follows the G1 contract as posted: `domain` (never `eap_domain`), targets shown as `/etc/` + `target`, and `400`/`404` text shown to the operator as is. The form copies `NormalizeBinding`'s checks for early hints only; `ulad` stays the authority.
+  - **Question:** `secret_names` also lists the LLM provider keys (`gemini_api_key`, `openai_api_key`, `openrouter_api_key`, `llm_api_key`). `ulad` uses them itself and never writes them into `/etc`, so they must not get the "unbound" warning. The dashboard now recognises them from its own provider list and shows them as "brain key". Could `ulad` say this itself, for example with `internal_secret_names` in the snapshot, or by rejecting a bind of these names? Then a new provider key would not need a dashboard change.
 - **2026-12-19 [ULA] FYI, no dashboard change needed:** support bundles (`/api/export`) now carry a `reproduce.sh` that replays only successful steps, takes `/etc` templates from `patches/<sha256>.tmpl`, and looks up local packages and firmware in `inputs/` by their pinned SHA-256 (`MISSING_INPUT` if absent). If the dashboard ever explains bundles, the user guide wording is in UserLevelAssistant `docs/guide/approvals-and-rollback.md` ("Replaying a task on another machine").
 
 ## Background (2026-12-19 check)
@@ -92,7 +86,7 @@ Changes:
 - **Card subtitle:** `/etc/ula/secrets.vault · 0600 root:root` → `/var/lib/ula/secrets.vault · 0600 ulad · not encrypted`. Add one line: "Protected by file permissions; root can read it" (wording from the user docs `docs/guide/secrets.md`).
 - **CLI hint:** `… | sudo ula secret set --stdin wifi_psk` → `read -rs V && printf '%s' "$V" | ula secret set --stdin wifi_psk`. No sudo: the CLI talks to `operator.sock` as a `ula-operator` member.
 - **Overview "values never leave root"** → "values never reach the AI".
-- **Add a note:** "Wi-Fi/EAP secrets must be bound to a profile and SSID before use: `ula secret bind …`". Until G1 exists, the note is read-only text (G1 now exists: see D8).
+- **Add a note:** "Wi-Fi/EAP secrets must be bound to a profile and SSID before use: `ula secret bind …`". With `vault_bind` (G1/D8) the Vault page binds directly; without it the note stays read-only text.
 
 ### D4 Rollback (`TaskDetailPanel.svelte`)
 
@@ -147,7 +141,7 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 
 | # | Go side (UserLevelAssistant) | Dashboard |
 | :--- | :--- | :--- |
-| G1 / D8 | `POST /api/secret/bind` `{name, target, ssid, domain?}` (✅ served; contract in §0.1), `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
+| G1 / D8 | ✅ both. `POST /api/secret/bind` `{name, target, ssid, domain?}`, `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
 | G2 / D9 | `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time}]`, URLs scrubbed, newest first, capped); feature `fetch_log` | New "Downloads" card (Changes or Tasks page): what was downloaded, from where, and which task used it (match against `PROVENANCE`) |
 | G3 / D5.4 | ✅ Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
 | G4 | Read-only `[fetch]` policy (mode, allowed hosts, size cap) in `/api/capabilities` or a new `GET /api/fetch-policy` | Policy page: "Downloads" card showing what the AI may fetch |
@@ -170,6 +164,6 @@ Not for now; listed so the module structure leaves room for them.
 
 1. ~~**D1–D7**~~ done.
 2. ~~**G3 → D5.4**~~ done, pinned.
-3. **G1 → D8**: G1 done; D8 next on the dashboard side. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
+3. ~~**G1 → D8**~~ done (PR #3); pin pending. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
 4. **G2 → D9** and **G4**.
 5. §3 when the corresponding platform work starts.

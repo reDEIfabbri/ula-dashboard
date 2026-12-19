@@ -1,10 +1,11 @@
 import type { UlaApi } from '../contract.ts';
 import { ApiError } from '../errors.ts';
-import type { DaemonSnapshot, FeatureId, TaskSnapshot } from '../types.ts';
+import type { DaemonSnapshot, FeatureId, SecretBinding, TaskSnapshot } from '../types.ts';
 import * as fx from './fixtures.ts';
+import { normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
 
 const ALL_FEATURES: FeatureId[] = [
-	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'prefs', 'gui_actions',
+	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'prefs', 'gui_actions',
 	'stream_mjpeg', 'stream_ts', 'events_sse', 'helpers_inventory', 'quota_status', 'oauth_device',
 	'doctor', 'platform', 'fact_cache', 'recipes', 'dlp_status', 'etc_history'
 ];
@@ -20,6 +21,7 @@ const delay = <T>(v: T, ms = 160 + Math.random() * 200) =>
 export function createMockApi(): UlaApi {
 	const tasks: TaskSnapshot[] = structuredClone(fx.fixtureTasks);
 	const secrets = new Set(['wifi_psk', 'db_admin_pass', 'openrouter_api_key', 'gemini_api_key']);
+	let bindings: SecretBinding[] = structuredClone(fx.fixtureBindings);
 	const prefs: Record<string, string> = { approval_policy: 'tier_c_all' };
 	let brain = structuredClone(fx.fixtureBrain);
 	let authed = true;
@@ -58,6 +60,7 @@ export function createMockApi(): UlaApi {
 					tasks,
 					facts: fx.fixtureFacts,
 					secret_names: [...secrets].sort(),
+					secret_bindings: bindings,
 					prefs,
 					brain: { ...brain, api_key: undefined },
 					active_viewers: 1
@@ -136,7 +139,24 @@ export function createMockApi(): UlaApi {
 				secrets.add(name);
 				await delay(null);
 			},
-			remove: async (name) => delay(secrets.delete(name)),
+			remove: async (name) => {
+				bindings = bindings.filter((b) => b.name !== name); // as ulad: bindings go with the secret
+				return delay(secrets.delete(name));
+			},
+			bind: async (b) => {
+				if (!secrets.has(b.name)) throw new ApiError(404, `no secret named ${b.name}; store it with ula secret set first`);
+				const firstError = Object.values(validateBinding(b))[0];
+				if (firstError) throw new ApiError(400, firstError);
+				const stored: SecretBinding = { name: b.name, target: normalizeTarget(b.target), ssid: b.ssid, ...(b.domain ? { domain: b.domain } : {}) };
+				bindings = [...bindings.filter((x) => !(x.name === stored.name && x.target === stored.target)), stored];
+				return delay(stored);
+			},
+			unbind: async (name, target) => {
+				const t = target ? normalizeTarget(target) : undefined;
+				const before = bindings.length;
+				bindings = bindings.filter((x) => !(x.name === name && (t === undefined || x.target === t)));
+				return delay(before - bindings.length);
+			},
 			dlp: () => delay({ ...fx.fixtureDlp, needles: secrets.size })
 		},
 		prefs: {

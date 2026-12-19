@@ -12,8 +12,31 @@
 	import PageHeader from '../../ui/PageHeader.svelte';
 	import FeatureGate from '../FeatureGate.svelte';
 	import DlpLayers from './DlpLayers.svelte';
+	import BindSecretForm from './BindSecretForm.svelte';
+	import Badge from '../../ui/Badge.svelte';
+	import { bindingsByName, displayTarget, isBrainKey } from '../../domain/vault-bindings.ts';
+	import type { SecretBinding } from '../../api/index.ts';
+	import { tick } from 'svelte';
 
 	const names = $derived(daemon.snapshot?.secret_names ?? []);
+	/** ulad ≥ 23da445: bindings are live and editable here; older builds only get the CLI note. */
+	const canBind = $derived(daemon.has('vault_bind'));
+	const byName = $derived(bindingsByName(daemon.snapshot?.secret_bindings));
+	let bindPreset = $state('');
+	let unbinding = $state<string | null>(null);
+
+	async function startBind(n: string) {
+		bindPreset = n;
+		await tick();
+		document.getElementById('bind-target')?.focus();
+	}
+
+	async function unbind(b: SecretBinding) {
+		unbinding = `${b.name}\u0000${b.target}`;
+		await toasts.run('Remove binding', () => api.vault.unbind(b.name, b.target), `Unbound ${b.name} from ${displayTarget(b.target)}`);
+		unbinding = null;
+		await daemon.refresh();
+	}
 	const NAME_RE = /^[a-zA-Z0-9_.-]{1,64}$/;
 
 	let name = $state('');
@@ -56,10 +79,33 @@
 			{#if names.length}
 				<ul class="secrets">
 					{#each names as n (n)}
+						{@const bound = byName.get(n) ?? []}
 						<li>
-							<Icon name="lock" size={15} />
-							<code class="handle">{`{{ULA_SECRET:${n}}}`}</code>
-							<button class="rm" type="button" aria-label="Remove {n}" aria-haspopup="dialog" onclick={() => { removing = n; confirmOpen = true; }}><Icon name="trash" size={15} /></button>
+							<div class="secret-row">
+								<Icon name="lock" size={15} />
+								<code class="handle">{`{{ULA_SECRET:${n}}}`}</code>
+								{#if isBrainKey(n)}
+									<Badge title="LLM provider key: ulad uses it itself and never writes it into /etc, so it needs no binding">brain key</Badge>
+								{:else if canBind && !bound.length}
+									<Badge tone="warning" title="ula-etc-patch refuses secrets without a binding, so this one cannot be written into any /etc file">unbound</Badge>
+									<Button variant="ghost" size="sm" onclick={() => startBind(n)}>Bind…<span class="visually-hidden">{' '}{n}</span></Button>
+								{/if}
+								<button class="rm" type="button" aria-label="Remove {n}" aria-haspopup="dialog" onclick={() => { removing = n; confirmOpen = true; }}><Icon name="trash" size={15} /></button>
+							</div>
+							{#if canBind && bound.length}
+								<ul class="bindings" aria-label="Bindings of {n}">
+									{#each bound as b (b.target)}
+										<li>
+											<span class="b-target mono" title="Target file (glob) under /etc">{displayTarget(b.target)}</span>
+											<span class="b-ssid">SSID <strong>{b.ssid}</strong></span>
+											{#if b.domain}<span class="b-domain mono" title="EAP server domain the profile must pin">EAP {b.domain}</span>{/if}
+											<Button variant="ghost" size="sm" icon="x" loading={unbinding === `${b.name}\u0000${b.target}`} disabled={unbinding !== null} onclick={() => unbind(b)}>
+												Unbind<span class="visually-hidden">{' '}{n} from {displayTarget(b.target)}</span>
+											</Button>
+										</li>
+									{/each}
+								</ul>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -68,7 +114,11 @@
 			{/if}
 			<p class="note bind">
 				<Icon name="alert" size={14} />
-				<span>Wi-Fi/EAP secrets must be bound to a profile and SSID before use: <code>ula secret bind …</code></span>
+				{#if canBind}
+					<span>A secret goes into an <code>/etc</code> file only through a binding: a target file and the exact Wi-Fi SSID. An unbound secret cannot be written anywhere.</span>
+				{:else}
+					<span>Wi-Fi/EAP secrets must be bound to a profile and SSID before use: <code>ula secret bind …</code> (this ulad cannot bind from the browser yet).</span>
+				{/if}
 			</p>
 		</Card>
 
@@ -105,6 +155,12 @@
 				<p class="note">No sudo: as a member of <code>ula-operator</code>, the CLI talks to <code>operator.sock</code>.</p>
 			{/snippet}
 		</Card>
+
+		{#if canBind}
+			<Card title="Bind a secret" subtitle="Where a secret may be written, and for which Wi-Fi network">
+				<BindSecretForm {names} bind:preset={bindPreset} />
+			</Card>
+		{/if}
 	</div>
 
 	<Card title="5-layer leak shield" subtitle="Why plaintext never reaches the LLM, logs, recordings or this page">
@@ -122,6 +178,10 @@
 	onconfirm={remove}
 >
 	<p>Tasks and recipes that reference <code>{`{{ULA_SECRET:${removing}}}`}</code> will fail until it is re-added.</p>
+	{#if canBind && removing && byName.get(removing)?.length}
+		{@const count = byName.get(removing)?.length ?? 0}
+		<p>Its {count} {count === 1 ? 'binding is' : 'bindings are'} removed too.</p>
+	{/if}
 </ConfirmDialog>
 
 <style>
@@ -143,16 +203,45 @@
 		display: grid;
 		gap: 2px;
 	}
-	.secrets li {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
+	.secrets > li {
+		display: grid;
+		gap: var(--space-1);
 		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 		border-left: 2px solid color-mix(in srgb, var(--accent-2) 60%, transparent);
 		background: var(--bg-raised);
 		color: var(--accent-2);
 	}
-	.secrets li:hover {
+	.secret-row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.bindings {
+		list-style: none;
+		margin: 0 0 var(--space-1);
+		padding: 0 0 0 calc(15px + var(--space-3));
+		display: grid;
+		gap: 2px;
+	}
+	.bindings li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-3);
+		font: var(--text-caption);
+		color: var(--fg-muted);
+	}
+	.b-target {
+		flex: 1 1 16rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		color: var(--fg);
+		font-size: 12px;
+	}
+	.b-ssid strong {
+		color: var(--fg);
+	}
+	.secrets > li:hover {
 		background: var(--bg-hover);
 	}
 	.handle {

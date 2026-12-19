@@ -14,6 +14,7 @@ import type {
 	GuiTool,
 	HelperStatus,
 	PlatformInfo,
+	SecretBinding,
 	QuotaStatus,
 	Recipe,
 	TaskDetail,
@@ -65,6 +66,10 @@ export interface UlaApi {
 	vault: {
 		set(name: string, value: string): Promise<void>;
 		remove(name: string): Promise<boolean>;
+		/** POST /api/secret/bind (feature vault_bind). 404: no such secret; 400: invalid field. */
+		bind(binding: SecretBinding): Promise<SecretBinding>;
+		/** POST /api/secret/unbind; without target, every binding of `name` goes. Returns how many. */
+		unbind(name: string, target?: string): Promise<number>;
 		/** (proposed) */
 		dlp(): Promise<DlpStatus>;
 	};

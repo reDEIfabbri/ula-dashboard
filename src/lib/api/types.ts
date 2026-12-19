@@ -82,11 +82,26 @@ export interface BrainConfig {
 	strict_local_llm: boolean;
 }
 
+/**
+ * dlp.Binding: lets ula-etc-patch write secret `name` only into an /etc file matching `target`
+ * and only in a Wi-Fi profile for exactly `ssid`. No values. (ulad ≥ 23da445)
+ */
+export interface SecretBinding {
+	name: string;
+	/** Path or glob relative to /etc (ulad strips a leading "/etc/"). */
+	target: string;
+	ssid: string;
+	/** EAP server domain the profile must pin (enterprise Wi-Fi). */
+	domain?: string;
+}
+
 /** GET /api/tasks — the polling snapshot that drives most of the UI. */
 export interface DaemonSnapshot {
 	tasks: TaskSnapshot[] | null;
 	facts: Record<string, string>;
 	secret_names: string[] | null;
+	/** Always an array when ulad has `vault_bind`; missing from older builds. */
+	secret_bindings?: SecretBinding[];
 	prefs: Record<string, string>;
 	brain: BrainConfig;
 	active_viewers: number;
@@ -130,6 +145,7 @@ export type FeatureId =
 	| 'vault'
 	| 'prefs'
 	| 'gui_actions'
+	| 'vault_bind' // /api/secret/bind|unbind + DaemonSnapshot.secret_bindings (implemented, 23da445)
 	| 'stream_mjpeg'
 	| 'stream_ts'
 	| 'events_sse' // push updates instead of 2.5s polling

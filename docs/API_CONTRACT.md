@@ -2,6 +2,8 @@
 
 TypeScript source of truth: [`src/lib/api/types.ts`](../src/lib/api/types.ts). Field names must match the Go `json:"…"` tags exactly.
 
+Secret bindings: `target` is stored and returned relative to `/etc` (a leading `/etc/` is stripped) and may be a glob. Removing a secret also removes its bindings.
+
 All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes require the operator token: cookie `ula_operator_token`, `Authorization: Bearer`, or `X-ULA-Token`.
 
 ## 1. Implemented: `internal/webui/` in UserLevelAssistant
@@ -11,7 +13,7 @@ All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes re
 | GET | `/api/auth/status` | | `AuthStatus` | `auth.status` |
 | POST | `/api/auth/login` | `{token}` | sets cookie | `auth.login` |
 | POST | `/api/auth/logout` | | clears cookie | `auth.logout` |
-| GET | `/api/tasks` | | `DaemonSnapshot` | `system.snapshot` |
+| GET | `/api/tasks` | | `DaemonSnapshot` (with `secret_bindings` when `vault_bind`) | `system.snapshot` |
 | GET | `/api/task?id=` | | `TaskDetail` | `tasks.detail` |
 | POST | `/api/ask` | `{goal}` | `TaskSnapshot` (202) | `tasks.submit` |
 | POST | `/api/approve` | `{task_id, allow}` | `{ok}` | `tasks.approve` |
@@ -20,6 +22,8 @@ All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes re
 | GET/POST | `/api/brain` | `BrainConfig` (api_key write-only) | `BrainConfig` | `brain.get/configure` |
 | POST | `/api/secret` | `{name, value}` | `{ok, name}` | `vault.set` |
 | POST | `/api/secret/rm` | `{name}` | `{removed}` | `vault.remove` |
+| POST | `/api/secret/bind` | `{name, target, ssid, domain?}` (`eap_domain` accepted as an alias) | `{ok, binding: SecretBinding}`; `404` no such secret, `400` invalid field (text = reason). Feature `vault_bind` | `vault.bind` |
+| POST | `/api/secret/unbind` | `{name, target?}` (no target: all of that secret's bindings) | `{removed: n, name}` | `vault.unbind` |
 | POST | `/api/pref` | `{key, value}` | prefs map | `prefs.set` |
 | POST | `/api/gui` | `{tool: ula-see\|ula-gui, args}` | `GuiActionResult` | `display.action` |
 | GET | `/stream.mjpeg`, `/stream.ts` | | stream / 503 | `display.*Url` |

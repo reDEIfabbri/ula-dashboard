@@ -8,6 +8,7 @@ import type {
 	PlatformInfo,
 	QuotaStatus,
 	Recipe,
+	SecretBinding,
 	TaskSnapshot
 } from '../types.ts';
 import { HELPERS } from '../../domain/helpers.ts';
@@ -174,6 +175,11 @@ export const fixtureFacts: Record<string, string> = {
 	PREF: 'approval_policy=tier_c_all',
 	FSMAP: '/etc/NetworkManager /etc/pipewire /etc/wireguard /srv/www'
 };
+
+/** wifi_psk is bound; the others are not, so the "unbound" warning shows. */
+export const fixtureBindings: SecretBinding[] = [
+	{ name: 'wifi_psk', target: 'NetworkManager/system-connections/MyWorkshopNet.nmconnection', ssid: 'MyWorkshopNet' }
+];
 
 export const fixtureBrain: BrainConfig = {
 	backend: 'http_api',

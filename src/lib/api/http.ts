@@ -1,6 +1,6 @@
 import type { UlaApi } from './contract.ts';
 import { ApiError, NotAvailableError, UnauthorizedError } from './errors.ts';
-import type { Capabilities, DaemonEvent, FeatureId } from './types.ts';
+import type { Capabilities, DaemonEvent, FeatureId, SecretBinding } from './types.ts';
 
 /** Features every Milestone-1 ulad serves even without /api/capabilities. */
 export const MILESTONE_1_FEATURES: FeatureId[] = [
@@ -104,6 +104,11 @@ export function createHttpApi(): UlaApi {
 		vault: {
 			set: (name, value) => post('/api/secret', { name, value }),
 			remove: async (name) => (await post<{ removed: boolean }>('/api/secret/rm', { name })).removed,
+			// No feature argument: bind answers 404 for an unknown secret, which must reach the user
+			// as that message, not as "feature not available". The UI gates on `vault_bind` instead.
+			bind: async (b) => (await post<{ ok: boolean; binding: SecretBinding }>('/api/secret/bind', b)).binding,
+			unbind: async (name, target) =>
+				(await post<{ removed: number }>('/api/secret/unbind', target ? { name, target } : { name })).removed,
 			dlp: () => request('/api/dlp', undefined, 'dlp_status')
 		},
 
