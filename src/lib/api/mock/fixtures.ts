@@ -11,13 +11,26 @@ import type {
 	TaskSnapshot
 } from '../types.ts';
 import { HELPERS } from '../../domain/helpers.ts';
-import { FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from './inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from './inspect-fixtures.ts';
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const ahead = (min: number) => new Date(now + min * 60_000).toISOString();
 
 export const fixtureTasks: TaskSnapshot[] = [
+	{
+		id: 'task-0010',
+		goal: 'Switch MyWorkshopNet from the old ad-hoc setup to WPA2 using {{ULA_SECRET:wifi_psk}}',
+		state: 'awaiting_approval',
+		backend: 'http_api',
+		step: 3,
+		last_tool: 'ula-etc-patch',
+		pending_approval: true,
+		pending_command: ETC_PATCH_DIFF_PENDING,
+		pending_tool: 'ula-etc-patch',
+		approval_reason: 'policy',
+		artifact_dir: '/var/lib/ula/tasks/task-0010'
+	},
 	{
 		id: 'task-0009',
 		goal: 'Get the Acme USB Wi-Fi stick working; the vendor only ships a DKMS .deb',
@@ -27,6 +40,8 @@ export const fixtureTasks: TaskSnapshot[] = [
 		last_tool: 'ula-pkg-local',
 		pending_approval: true,
 		pending_command: PKG_LOCAL_PENDING,
+		pending_tool: 'ula-pkg-local',
+		approval_reason: 'always',
 		artifact_dir: '/var/lib/ula/tasks/task-0009'
 	},
 	{
@@ -38,6 +53,8 @@ export const fixtureTasks: TaskSnapshot[] = [
 		last_tool: 'ula-fw-install',
 		pending_approval: true,
 		pending_command: FW_INSTALL_PENDING,
+		pending_tool: 'ula-fw-install',
+		approval_reason: 'always',
 		artifact_dir: '/var/lib/ula/tasks/task-0008'
 	},
 	{
@@ -49,6 +66,8 @@ export const fixtureTasks: TaskSnapshot[] = [
 		last_tool: 'ula-pkg-install',
 		pending_approval: true,
 		pending_command: 'ula-pkg-install --dry-run-checked pipewire-jack realtime-privileges',
+		pending_tool: 'ula-pkg-install',
+		approval_reason: 'policy',
 		artifact_dir: '/var/lib/ula/tasks/task-0007'
 	},
 	{

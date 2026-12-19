@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ETC_PATCH_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
-import { parseApprovalRequest, rollbackNote } from './approval-request.ts';
+import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
+import { parseApprovalRequest as parseFull, reasonLabel, rollbackNote } from './approval-request.ts';
+
+/** As an older ulad sends it: pending_command only. */
+const parseApprovalRequest = (pending_command?: string) => parseFull({ pending_command });
 
 describe('parseApprovalRequest', () => {
 	it('splits a pkg-local request into command and report', () => {
@@ -9,6 +12,7 @@ describe('parseApprovalRequest', () => {
 		expect(r.command).not.toContain('\n');
 		expect(r.tool).toBe('ula-pkg-local');
 		expect(r.helper?.alwaysApprove).toBe(true);
+		expect(r.report!.kind).toBe('inspect');
 		expect(r.report!.lines.length).toBeGreaterThan(150);
 		expect(r.report!.scripts).toBe(2);
 		expect(r.report!.blocks).toBe(1);
@@ -42,8 +46,62 @@ describe('parseApprovalRequest', () => {
 		expect(r).toMatchObject({ command: ETC_PATCH_PENDING, tool: 'ula-etc-patch' });
 		expect(r.report).toBeUndefined();
 		expect(r.helper?.alwaysApprove).toBe(false);
+		expect(r.reason).toBeUndefined();
 		expect(parseApprovalRequest(undefined)).toMatchObject({ command: '', tool: '' });
 		expect(parseApprovalRequest('/usr/local/libexec/ula/ula-kmod load acme').tool).toBe('ula-kmod');
+	});
+});
+
+describe('pending_tool and approval_reason', () => {
+	it('prefers what ulad reports', () => {
+		const r = parseFull({ pending_command: 'ula-svc restart nginx', pending_tool: 'ula-svc', approval_reason: 'requested' });
+		expect(r).toMatchObject({ tool: 'ula-svc', reason: 'requested', reasonFromUlad: true });
+		// pending_tool wins over the first word of the command line
+		expect(parseFull({ pending_command: 'env X=1 ula-pkg-install foo', pending_tool: 'ula-pkg-install' }).tool).toBe('ula-pkg-install');
+	});
+
+	it('falls back to the command and the local catalog for older ulad builds', () => {
+		expect(parseApprovalRequest(PKG_LOCAL_PENDING)).toMatchObject({ tool: 'ula-pkg-local', reason: 'always', reasonFromUlad: false });
+		expect(parseApprovalRequest('ula-pkg-install foo')).toMatchObject({ tool: 'ula-pkg-install', reason: undefined, reasonFromUlad: false });
+	});
+
+	it('labels every reason', () => {
+		expect(reasonLabel('always')?.text).toBe('Always requires approval');
+		expect(reasonLabel('policy')?.text).toBe('Required by policy');
+		expect(reasonLabel('requested')?.text).toBe('Requested by the AI');
+		expect(reasonLabel('future_reason')?.text).toBe('Reason: future_reason');
+		expect(reasonLabel(undefined)).toBeUndefined();
+		expect(reasonLabel('')).toBeUndefined();
+	});
+});
+
+describe('ula-etc-patch --diff preview', () => {
+	const r = parseFull({ pending_command: ETC_PATCH_DIFF_PENDING, pending_tool: 'ula-etc-patch', approval_reason: 'policy' });
+
+	it('is read as a diff with an ETC_DIFF fact and notes', () => {
+		expect(r.command).toMatch(/^ula-etc-patch --target /);
+		expect(r.report!.kind).toBe('etc-diff');
+		expect(r.report!.facts.map((f) => f.tag)).toEqual(['ETC_DIFF']);
+		expect(r.report!.facts[0]?.value).toMatch(/status=changed .*added=3 removed=2/);
+		expect(r.report!.notes).toHaveLength(1);
+	});
+
+	it('counts added and removed lines, matching the ETC_DIFF line', () => {
+		expect(r.report!).toMatchObject({ added: 3, removed: 2, scripts: 0, blocks: 0 });
+	});
+
+	it('tones headers, hunks and body lines', () => {
+		const tone = (text: string) => r.report!.lines.find((l) => l.text === text)?.tone;
+		expect(tone('--- /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection')).toBe('meta');
+		expect(tone('@@ -4,9 +4,10 @@')).toBe('hunk');
+		expect(tone('+mode=infrastructure')).toBe('added');
+		expect(tone('-mode=adhoc')).toBe('removed');
+		expect(tone(' type=wifi')).toBe('plain');
+	});
+
+	it('reads a removed line that starts with "--" as removed, not as a header', () => {
+		const p = parseFull({ pending_command: 'ula-etc-patch --target /etc/x\n\nETC_DIFF target=/etc/x status=changed\n--- /etc/x\n+++ /etc/x (after patch)\n@@ -1,1 +1,1 @@\n--- old comment\n+++ new comment' });
+		expect(p.report!.lines.slice(-2).map((l) => l.tone)).toEqual(['removed', 'added']);
 	});
 });
 

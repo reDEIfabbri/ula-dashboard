@@ -32,6 +32,10 @@ export interface TaskSnapshot {
 	summary?: string;
 	pending_approval: boolean;
 	pending_command?: string;
+	/** The helper waiting for approval, e.g. "ula-pkg-local" (ulad ≥ 3e678f7). */
+	pending_tool?: string;
+	/** Why it waits (ulad ≥ 3e678f7). */
+	approval_reason?: ApprovalReason;
 	paused_until?: string;
 	can_rollback?: boolean;
 	artifact_dir: string;
@@ -94,6 +98,12 @@ export interface AuthStatus {
 }
 
 export type ApprovalPolicy = 'tier_c_pkg' | 'tier_c_all' | 'auto';
+
+/**
+ * TaskSnapshot.approval_reason: "always" (asks under every approval_policy: local packages,
+ * firmware, kernel modules), "policy" (the current approval_policy) or "requested" (the AI asked).
+ */
+export type ApprovalReason = 'always' | 'policy' | 'requested' | (string & {});
 
 export type GuiTool = 'ula-see' | 'ula-gui';
 

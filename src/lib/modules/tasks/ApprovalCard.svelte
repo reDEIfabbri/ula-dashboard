@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, type TaskSnapshot } from '../../api/index.ts';
-	import { parseApprovalRequest, rollbackNote } from '../../domain/approval-request.ts';
+	import { parseApprovalRequest, reasonLabel, rollbackNote } from '../../domain/approval-request.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import { toasts } from '../../stores/toasts.svelte.ts';
 	import Badge from '../../ui/Badge.svelte';
@@ -11,7 +11,10 @@
 	let { task, showGoal = true }: { task: TaskSnapshot; showGoal?: boolean } = $props();
 	let busy = $state<'allow' | 'deny' | null>(null);
 
-	const req = $derived(parseApprovalRequest(task.pending_command));
+	const req = $derived(parseApprovalRequest(task));
+	const reason = $derived(reasonLabel(req.reason));
+	const REASON_TONE = { always: 'warning', policy: 'neutral', requested: 'info' } as const;
+	const reasonTone = $derived(REASON_TONE[req.reason as keyof typeof REASON_TONE] ?? 'neutral');
 	const helper = $derived(req.helper);
 	const report = $derived(req.report);
 	const note = $derived(rollbackNote(req.tool));
@@ -30,7 +33,7 @@
 			{#if helper}<TierBadge tier={helper.tier} />{/if}
 			<a class="mono id" href="/tasks?id={encodeURIComponent(task.id)}">{task.id}</a>
 			<span class="muted step">step {task.step}</span>
-			{#if helper?.alwaysApprove}<Badge tone="warning" title="ulad asks for this helper under every approval policy, including auto">Always requires approval</Badge>{/if}
+			{#if reason}<Badge tone={reasonTone} title={req.reasonFromUlad ? reason.title : `${reason.title} (inferred: this ulad does not report a reason)`}>{reason.text}</Badge>{/if}
 			<span class="flag" aria-hidden="true">Authorization required</span>
 		</div>
 	</div>
@@ -43,7 +46,10 @@
 	{/if}
 
 	{#if report}
-		<div class="summary" aria-label="Inspection summary">
+		<div class="summary" aria-label={report.kind === 'etc-diff' ? 'Change summary' : 'Inspection summary'}>
+			{#if report.kind === 'etc-diff' && (report.added || report.removed)}
+				<p class="counts"><span class="added">+{report.added}</span><span class="removed">−{report.removed}</span><span class="muted">lines</span></p>
+			{/if}
 			{#if report.blocks || report.scripts}
 				<p class="counts">
 					{#if report.blocks}<span class="danger">{report.blocks} blocked {report.blocks === 1 ? 'item' : 'items'}</span>{/if}
@@ -56,11 +62,16 @@
 					<dd class:warn={f.warn}><SecretText text={f.value} /></dd>
 				{/each}
 			</dl>
+			{#if report.notes.length}
+				<ul class="notes">
+					{#each report.notes as n, i (i)}<li>{n}</li>{/each}
+				</ul>
+			{/if}
 		</div>
 		<details class="report" open>
-			<summary>Inspection report <span class="muted">({report.lines.length} lines)</span></summary>
+			<summary>{report.kind === 'etc-diff' ? 'Proposed /etc change' : 'Inspection report'} <span class="muted">({report.lines.length} lines)</span></summary>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<pre class="report-body" tabindex="0" aria-label="Inspection report for {task.id} (scrolls)">{#each report.lines as l, i (i)}<span class="line {l.tone}"><SecretText text={l.text} /></span>
+			<pre class="report-body" tabindex="0" aria-label="{report.kind === 'etc-diff' ? 'Proposed /etc change' : 'Inspection report'} for {task.id} (scrolls)">{#each report.lines as l, i (i)}<span class="line {l.tone}"><SecretText text={l.text} /></span>
 {/each}</pre>
 		</details>
 	{/if}
@@ -149,6 +160,18 @@
 	.counts .warning {
 		color: var(--warning);
 	}
+	.counts .added {
+		color: var(--success);
+	}
+	.counts .removed {
+		color: var(--danger);
+	}
+	.notes {
+		margin: 0;
+		padding-left: var(--space-4);
+		font: var(--text-caption);
+		color: var(--fg-muted);
+	}
 	.summary dl {
 		display: grid;
 		grid-template-columns: max-content minmax(0, 1fr);
@@ -197,5 +220,20 @@
 		color: var(--warning);
 		background: var(--warning-soft);
 		font-weight: 600;
+	}
+	/* Diff: +/- prefixes stay visible, so meaning never rests on colour alone. */
+	.line.added {
+		color: var(--success);
+		background: var(--success-soft);
+	}
+	.line.removed {
+		color: var(--danger);
+		background: var(--danger-soft);
+	}
+	.line.hunk {
+		color: var(--accent-text);
+	}
+	.line.meta {
+		color: var(--fg-subtle);
 	}
 </style>
