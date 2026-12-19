@@ -7,15 +7,17 @@
 	import Field from '../../ui/Field.svelte';
 	import PageHeader from '../../ui/PageHeader.svelte';
 	import { rovingKeydown } from '../../ui/a11y.ts';
+	import { ALWAYS_APPROVE, POLICY_EXTRA, policyLabel, resolvePolicy } from '../../domain/approval.ts';
 
 	const POLICIES: { id: ApprovalPolicy; title: string; body: string; risk: string }[] = [
-		{ id: 'tier_c_all', title: 'Approve every root change', body: 'Pause before any mutating Tier C helper: /etc patches, packages, firmware, certificates.', risk: 'Safest' },
-		{ id: 'tier_c_pkg', title: 'Approve package installs', body: 'Pause only for ula-pkg-install / ula-pkg-local. /etc patches run with automatic snapshots.', risk: 'Default' },
-		{ id: 'auto', title: 'Autonomous', body: 'Run permitted Tier C helpers without pausing. Every change is still snapshotted and can be rolled back.', risk: 'Unattended' }
+		{ id: 'tier_c_all', title: 'Approve every root change', body: 'Pause before /etc patches, package installs and certificate operations.', risk: 'Default · safest' },
+		{ id: 'tier_c_pkg', title: 'Approve package installs', body: 'Pause before repository package installs. /etc patches and certificate operations run without asking, with snapshots for rollback.', risk: 'Fewer pauses' },
+		{ id: 'auto', title: 'Only what always asks', body: 'No extra pauses. Every change is still snapshotted and can be rolled back.', risk: 'Unattended' }
 	];
 
 	const prefs = $derived(daemon.snapshot?.prefs ?? {});
-	const policy = $derived((prefs.approval_policy as ApprovalPolicy | undefined) ?? 'tier_c_pkg');
+	const resolved = $derived(resolvePolicy(prefs.approval_policy));
+	const policy = $derived(resolved.policy);
 	let pending = $state<ApprovalPolicy | null>(null);
 	/**
 	 * Staged choice: arrow keys move the radio selection (APG pattern), so applying must be
@@ -23,11 +25,12 @@
 	 */
 	let choice = $state<ApprovalPolicy | null>(null);
 	const selected = $derived(choice ?? policy);
-	const dirty = $derived(selected !== policy);
+	// An unrecognized stored value can be replaced by explicitly choosing the policy ulad falls back to.
+	const dirty = $derived(selected !== policy || (resolved.unrecognized !== undefined && choice !== null));
 
 	async function applyPolicy() {
 		const p = selected;
-		if (p === policy) return;
+		if (!dirty) return;
 		pending = p;
 		const ok = await toasts.run('Update policy', () => api.prefs.setApprovalPolicy(p).then(() => true), `Approval policy → ${p}`);
 		pending = null;
@@ -50,7 +53,18 @@
 <PageHeader title="Policy" description="Decide how much the agent may do without you. Preferences are fed into the prompt's prefs_and_quirks block." />
 
 <div class="stack">
-	<Card title="Tier C approval gate">
+	<Card title="Tier C approval gate" subtitle="Enforced by ulad, not by this page">
+		<p class="always">
+			Under every policy, including <code>auto</code>, ulad always asks before
+			{#each ALWAYS_APPROVE as tool, i (tool)}{i ? (i === ALWAYS_APPROVE.length - 1 ? ' and ' : ', ') : ''}<code>{tool}</code>{/each}:
+			local packages, firmware and kernel modules run third-party code as root or in the kernel.
+			Inspecting a file (<code>inspect</code>) and reading public keys (<code>ula-cert-op pubinfo</code>) never ask.
+		</p>
+		{#if resolved.unrecognized !== undefined}
+			<p class="unknown" role="status">
+				Stored value <code>{resolved.unrecognized}</code> is not a known policy, so ulad enforces <code>{policyLabel(resolved)}</code>.
+			</p>
+		{/if}
 		<!-- svelte-ignore a11y_interactive_supports_focus -->
 		<div class="policies" role="radiogroup" aria-label="Approval policy" onkeydown={(e) => rovingKeydown(e, '[role="radio"]')}>
 			{#each POLICIES as p (p.id)}
@@ -72,6 +86,10 @@
 					<span class="risk" id="pol-{p.id}-risk">{p.risk}</span>
 					<strong id="pol-{p.id}-title">{p.title}</strong>
 					<span class="muted" id="pol-{p.id}-body">{p.body}</span>
+					<span class="pauses">
+						<span class="pauses-label">Also pauses for</span>
+						{#each POLICY_EXTRA[p.id] as tool (tool)}<code>{tool}</code>{:else}<span class="muted">nothing extra</span>{/each}
+					</span>
 					<span class="foot">
 						<code>{p.id}</code>
 						<span id="pol-{p.id}-cur">{#if policy === p.id}<span class="current">In effect</span>{/if}</span>
@@ -182,6 +200,29 @@
 	}
 	.apply {
 		margin-top: var(--space-4);
+	}
+	.always {
+		font: var(--text-caption);
+		color: var(--fg-muted);
+		margin: 0 0 var(--space-3);
+	}
+	.unknown {
+		font: var(--text-caption);
+		color: var(--warning);
+		margin: 0 0 var(--space-3);
+	}
+	.pauses {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-1) var(--space-2);
+	}
+	.pauses-label {
+		font: var(--text-label);
+		font-size: 10.5px;
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-caps);
+		color: var(--fg-subtle);
 	}
 	.pending-note {
 		font: var(--text-caption);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { policyLabel, resolvePolicy } from '../../domain/approval.ts';
 	import { HELPERS } from '../../domain/helpers.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import Badge from '../../ui/Badge.svelte';
@@ -19,7 +20,7 @@
 		const all = HELPERS.filter((h) => h.tier === tier);
 		return { tier, total: all.length, built: all.filter((h) => h.status === 'implemented').length };
 	});
-	const policy = $derived(s?.prefs.approval_policy ?? 'tier_c_pkg');
+	const policy = $derived(policyLabel(resolvePolicy(s?.prefs.approval_policy)));
 </script>
 
 <PageHeader title="Overview" description="What the agent is doing on this machine right now, and what needs you." />
@@ -36,7 +37,7 @@
 
 	<div class="grid-main">
 		<div class="stack">
-			<Card title="Approval inbox" subtitle="Tier C mutations paused by policy “{policy}”">
+			<Card title="Approval inbox" subtitle="Root changes paused by policy “{policy}”">
 				{#snippet actions()}<Button variant="ghost" size="sm" href="/policy">Policy</Button>{/snippet}
 				{#if daemon.pendingApprovals.length}
 					<div class="stack">
@@ -74,7 +75,7 @@
 					<dt>Approval gate</dt>
 					<dd class="mono">{policy}</dd>
 					<dt>Vault handles</dt>
-					<dd>{s?.secret_names?.length ?? 0} secrets · values never leave root</dd>
+					<dd>{s?.secret_names?.length ?? 0} secrets · values never reach the AI</dd>
 					<dt>Toolbelt</dt>
 					<dd class="tiers">
 						{#each tiers as t (t.tier)}

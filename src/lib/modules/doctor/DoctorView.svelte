@@ -30,7 +30,7 @@
 	const ICON: Record<CheckStatus, 'check' | 'alert' | 'x' | 'info'> = { pass: 'check', warn: 'alert', fail: 'x', skip: 'info' };
 </script>
 
-<PageHeader title="Doctor" description="Pre-flight health & security checks: users, sockets, :99, sudoers/doas, polkit, udev, firewall, capabilities.">
+<PageHeader title="Doctor" description="Pre-flight health & security checks: users, sockets, :99, Tier C broker, doas (BSD), polkit, udev, firewall, capabilities.">
 	{#snippet actions()}
 		<Button icon="refresh" loading={running} onclick={run}>Run again</Button>
 	{/snippet}

@@ -146,7 +146,7 @@ export interface HelperStatus {
 	name: string;
 	installed: boolean;
 	version?: string;
-	/** e.g. "cap_net_admin+ep", "setgid:systemd-journal", "sudoers" */
+	/** e.g. "cap_net_admin+ep", "setgid:systemd-journal", "tierc-broker" */
 	privilege?: string;
 	landlock?: boolean;
 	seccomp?: boolean;
@@ -174,8 +174,8 @@ export interface PlatformInfo {
 	distro?: string;
 	kernel?: string;
 	arch: string;
-	privilege_backend: string; // sudoers | doas | ulad-svc
-	display_backend: string; // xvfb_i3 | aqua | child_rdp
+	privilege_backend: string; // tierc-broker | ulad-svc (BSD Tier B may also use doas)
+	display_backend: string; // xvfb_i3 | xquartz | aqua | rdp_session | console_locked
 	package_backend: string; // pacman | apt | pkg | pkg_add | winget
 	firewall_backend: string; // nftables | pf | wfp
 	sandbox: string[]; // landlock, seccomp, capsicum, pledge+unveil

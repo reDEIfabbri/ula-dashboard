@@ -80,6 +80,7 @@
 					<div class="title" role="cell">{h.title}</div>
 					<div class="priv mono" role="cell" title="Privilege grant">{h.privilege}</div>
 					<div class="flags" role="cell">
+						{#if h.alwaysApprove}<Badge tone="warning" title="ulad pauses for you under every approval policy, including auto">always approved</Badge>{/if}
 						{#if h.mutating}<Badge tone="accent" title="Emits idempotent commands into reproduce.sh">replay</Badge>{/if}
 						{#if inv?.landlock}<Badge tone="success" title="Landlock LSM confinement">landlock</Badge>{/if}
 						{#if inv?.seccomp}<Badge tone="success" title="seccomp-bpf filter">seccomp</Badge>{/if}

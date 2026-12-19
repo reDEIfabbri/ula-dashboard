@@ -19,7 +19,7 @@ export const TASK_STATES: Record<TaskState, StateMeta> = {
 	done: { label: 'Done', tone: 'success', terminal: true, description: 'Task finished; reproduce.sh compiled.' },
 	failed: { label: 'Failed', tone: 'danger', terminal: true, description: 'Task stopped on an error.' },
 	denied: { label: 'Denied', tone: 'danger', terminal: true, description: 'Operator denied the pending Tier C command.' },
-	rolled_back: { label: 'Rolled back', tone: 'neutral', terminal: true, description: '/etc restored to the pre-task snapshot.' },
+	rolled_back: { label: 'Rolled back', tone: 'neutral', terminal: true, description: 'Restored to the pre-task snapshot: /etc, installed firmware and Wi-Fi profiles. Packages stay installed.' },
 	interrupted: { label: 'Interrupted', tone: 'warning', terminal: true, description: 'ulad restarted mid-task; state recovered from the store.' }
 };
 

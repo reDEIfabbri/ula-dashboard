@@ -7,11 +7,11 @@
 	import PlatformBackends from './PlatformBackends.svelte';
 
 	const MATRIX: { os: string; privilege: string; display: string; pkg: string; firewall: string; sandbox: string; milestone: MilestoneId }[] = [
-		{ os: 'Linux (Arch / Debian / Kali)', privilege: 'sudoers + polkit', display: 'Xvfb :99 + i3', pkg: 'pacman / apt', firewall: 'nftables', sandbox: 'Landlock + seccomp', milestone: 'poc' },
-		{ os: 'FreeBSD', privilege: 'doas', display: 'Xvfb :99 + i3', pkg: 'pkg', firewall: 'pf', sandbox: 'Capsicum', milestone: 'm4' },
-		{ os: 'OpenBSD', privilege: 'doas', display: 'Xvfb :99 + i3', pkg: 'pkg_add', firewall: 'pf', sandbox: 'pledge + unveil', milestone: 'm4' },
-		{ os: 'macOS', privilege: 'ulad-svc (launchd)', display: 'XQuartz :99 / Aqua', pkg: 'brew', firewall: 'pf', sandbox: 'sandbox-exec', milestone: 'phase3' },
-		{ os: 'Windows', privilege: 'ulad-svc (SCM)', display: 'Child RDP session', pkg: 'winget', firewall: 'WFP', sandbox: 'AppContainer', milestone: 'phase3' }
+		{ os: 'Linux (Arch / Debian / Kali)', privilege: 'ula-tierc-broker + deny-by-default polkit', display: 'Xvfb :99 + i3', pkg: 'apt / pacman (+ inspected local installs)', firewall: 'nftables', sandbox: 'Landlock + seccomp (fail closed)', milestone: 'poc' },
+		{ os: 'FreeBSD', privilege: 'ula-tierc-broker (rc.d); doas only for pinned-args Tier B', display: 'Xvfb :99 + i3', pkg: 'pkg', firewall: 'pf', sandbox: 'Capsicum', milestone: 'm4' },
+		{ os: 'OpenBSD', privilege: 'ula-tierc-broker (rc.d); doas only for pinned-args Tier B', display: 'Xvfb :99 + i3', pkg: 'pkg_add (unsigned only via allowlist)', firewall: 'pf', sandbox: 'pledge + unveil', milestone: 'm4' },
+		{ os: 'macOS', privilege: 'ula-tierc-broker (launchd)', display: 'XQuartz :99 (Aqua optional)', pkg: '.pkg via ula-pkg-local (Homebrew TBD)', firewall: 'pf', sandbox: 'Seatbelt', milestone: 'phase3' },
+		{ os: 'Windows', privilege: 'ulad-svc (SCM)', display: 'Separate session; console mode with input lock', pkg: 'winget download → ula-pkg-local', firewall: 'WFP', sandbox: 'No privileges on the ula token', milestone: 'phase3' }
 	];
 </script>
 
