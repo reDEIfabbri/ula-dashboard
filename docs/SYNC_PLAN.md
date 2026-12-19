@@ -1,0 +1,136 @@
+# Sync plan: dashboard ↔ UserLevelAssistant as of 2026-12-19
+
+Checked against UserLevelAssistant `60650c0` (pinned dashboard: `424a5d1` = this repo's `HEAD`). Baseline: `npm run check` 0 errors, `npm test` 3/3.
+
+**What is already in sync:** every route in `docs/API_CONTRACT.md` §1 is served by `ulad`. The types in `src/lib/api/types.ts` §1 match the Go JSON tags field for field. `events_sse` is advertised.
+
+**What is stale:** the dashboard's *content*. Its helper catalog, policy texts, vault facts, platform matrix and preview fixtures describe the design before the December security fixes. Some of it states security properties that are no longer true (sudoers, root-owned vault, "autonomous" mode). This matters more than missing features, because operators make approval decisions from this UI.
+
+Each item below is one small change with its own check. **D** = this repo; **G** = UserLevelAssistant (Go side). After a batch of D items: bump `DASHBOARD_REF` in UserLevelAssistant's `Makefile`, then `make dashboard` and commit `internal/webui/dist/`.
+
+## 1. Wrong facts (text/data only, do first)
+
+### D1 Helper catalog (`src/lib/domain/helpers.ts`)
+
+| Helper | Change |
+| :--- | :--- |
+| all Tier C | privilege `UID 0 via sudoers` → `root via ula-tierc-broker (jobs from ulad only)`. There is no sudoers rule any more |
+| `ula-pkg-local` | `implemented`, `m2`; title → "Inspected, SHA-256-pinned local package install"; privilege note "always approved" |
+| `ula-fw-install` | `implemented`, `m2`; title → "Firmware install into `updates/` with provenance & rollback"; "always approved" |
+| `ula-cert-op` | `implemented`, `m2`; title → "Root-side TLS/SSH/WireGuard keys, public material only" |
+| `ula-kmod` | tier `C`, domain `C`, privilege `root via ula-tierc-broker`, "always approved" (was Tier B `cap_sys_module`) |
+| `ula-mount-ctl` | tier `C`, domain `C`, privilege `root via ula-tierc-broker` (was udisks2/polkit; those grants are gone) |
+| `ula-av-diag` | **add**: Tier B, domain B6, "Sound/camera device metadata (no capture)", planned, `m3` |
+| `ula-pci-diag` | privilege `cap_sys_admin (only around open)` |
+| `ula-input-diag` | privilege `setgid input, ioctl-only (no reads)` |
+| `ula-tierc-broker` | **add**: core, implemented, "Root broker for Tier C helpers", `root, accepts UID ulad only` |
+| `ulad-svc` | title → "Windows Tier C broker (planning)". macOS uses `ula-tierc-broker` |
+
+Add a `alwaysApprove?: boolean` field (pkg-local, fw-install, kmod) for D5. Counts shown on Overview come from this list, so they become right automatically: 7 A + 22 B + 8 C, plus core.
+
+**Check:** a unit test asserting the per-tier counts and that no `privilege` string contains `sudoers`.
+
+### D2 Approval policy (`PolicyPage.svelte`, `OverviewPage.svelte`, mock)
+
+`ulad`'s real rules (`cmd/ulad/main.go` `requiresApproval`):
+
+| Policy | Pauses for |
+| :--- | :--- |
+| *all policies* | `ula-pkg-local`, `ula-fw-install`, `ula-kmod` (always); never for `inspect` or `cert-op pubinfo` |
+| `tier_c_all` (**default**; unknown values fail safe to it) | also `ula-etc-patch`, `ula-pkg-install`, `ula-cert-op` |
+| `tier_c_pkg` | also `ula-pkg-install` |
+| `auto` | nothing else |
+
+Changes:
+- **Fallback default:** `'tier_c_pkg'` → `'tier_c_all'` (three places, plus the mock prefs). Move the "Default" badge to `tier_c_all`.
+- **Policy texts:** rewrite from the table. `auto` must not say "without pausing": local packages, firmware and kernel modules always ask.
+- **Unknown values:** an unrecognized `approval_policy` is shown as "tier_c_all (unrecognized value …)".
+
+**Check:** a test that maps each policy to the expected helper set from a shared table.
+
+### D3 Vault (`VaultPage.svelte`, Overview)
+
+- **Card subtitle:** `/etc/ula/secrets.vault · 0600 root:root` → `/var/lib/ula/secrets.vault · 0600 ulad · not encrypted`. Add one line: "Protected by file permissions; root can read it" (wording from the user docs `docs/guide/secrets.md`).
+- **CLI hint:** `… | sudo ula secret set --stdin wifi_psk` → `read -rs V && printf '%s' "$V" | ula secret set --stdin wifi_psk`. No sudo: the CLI talks to `operator.sock` as a `ula-operator` member.
+- **Overview "values never leave root"** → "values never reach the AI".
+- **Add a note:** "Wi-Fi/EAP secrets must be bound to a profile and SSID before use: `ula secret bind …`". Until G1 exists, the note is read-only text.
+
+### D4 Rollback (`TaskDetailPanel.svelte`)
+
+- Button "Roll back /etc" → "Roll back".
+- Dialog text: restores `/etc` to the pre-task snapshot, **removes firmware files the task installed**, and restores Wi-Fi profiles from the root-only copy. Package installs are not reverted.
+- Success toast: "Rolled back <id>".
+
+### D5 Approval card (`ApprovalCard.svelte`): large inspect reports
+
+`pending_command` is now `"<command line>\n\n<report>"` for `ula-pkg-local` and `ula-fw-install`. The report has dozens to hundreds of lines: `PROVENANCE`, `PKG_LOCAL_INSPECT`, `PACKAGE`, `DEPENDS`, `FILES`, `SCRIPTS`, `SCRIPT`, `BLOCK`, `FW_INSPECT`, `FW_TARGET`. The card currently dumps everything in one `<pre>`.
+
+1. Split on the first blank line. The command goes in the existing `<pre>`; the report goes in a collapsible section, open by default, with `max-height` (about 50vh) and its own scroll.
+2. Above the report, show a summary from the one-line facts (`PROVENANCE`, `PACKAGE`, `FILES`, `SCRIPTS`, `FW_TARGET`), the same set `ulad`'s `inspectSummary` keeps.
+3. Highlight `BLOCK` lines in danger tone and `SCRIPT` lines in warning tone, and give their count in the summary ("2 install scripts run as root").
+4. Show a badge "Always requires approval" when `alwaysApprove` (from D1, or G3 when it exists).
+5. Replace the generic "why" sentence ("a pre/post /etc snapshot is taken") with a per-helper sentence:
+   - etc-patch / pkg-*: snapshot;
+   - fw-install: "rollback removes the installed file";
+   - cert-op: "the private key stays in a root-only file";
+   - kmod: "kernel code".
+6. Approve/Deny stay reachable without scrolling: sticky footer on long reports.
+
+**Check:** component tests with a pkg-local fixture (≈200 lines with 2 `SCRIPT` and 1 `BLOCK`), a fw-install fixture, and a plain etc-patch command.
+
+### D6 Platform page and `PlatformInfo`
+
+Matrix rows (from UserLevelAssistant `plans/CROSS_PLATFORM_PLAN.md`):
+
+| OS | privilege | display | pkg | sandbox |
+| :--- | :--- | :--- | :--- | :--- |
+| Linux | `ula-tierc-broker` + deny-by-default polkit | Xvfb :99 + i3 | apt / pacman (+ inspected local installs) | Landlock + seccomp (fail closed) |
+| FreeBSD | `ula-tierc-broker` (rc.d); `doas` only pinned-args Tier B | Xvfb :99 + i3 | pkg | Capsicum |
+| OpenBSD | same | Xvfb :99 + i3 | pkg_add (unsigned only via allowlist) | pledge + unveil |
+| macOS | `ula-tierc-broker` (launchd) | XQuartz :99 (Aqua optional) | `.pkg` via pkg-local (Homebrew TBD) | Seatbelt |
+| Windows | `ulad-svc` (SCM) | separate session; console mode with input lock | winget download → pkg-local | no privileges on the `ula` token |
+
+Also update the comments in `types.ts` (`privilege_backend: tierc-broker | ulad-svc`; `display_backend: xvfb_i3 | xquartz | aqua | rdp_session | console_locked`). Milestones: macOS and Windows stay `phase3` (post-MVP).
+
+### D7 Preview fixtures (`src/lib/api/mock/fixtures.ts`)
+
+Preview mode shows these to real users, so they must not show retired mechanisms:
+- **Doctor checks:**
+  - `sudoers validates` → "Tier C broker running, accepts UID ulad only";
+  - `--repair-caps` (does not exist) → `sudo sh scripts/install.sh`;
+  - vault `0600 root:root` → `0600 ulad`;
+  - add "Landlock available (privileged helpers fail closed)" and "egress ruleset loaded incl. ICMP rules" (MVP Milestone 5 `ula doctor` items).
+- **`privilege_backend`:** `'sudoers'` → `'tierc-broker'`.
+- **DLP L5 detail:** "nftables drops every protocol from UID ula (TCP, UDP, ICMP except TTL 1, raw IP)".
+- **Doctor page description:** "sudoers/doas" → "Tier C broker, doas (BSD)".
+
+## 2. Existing `ulad` features without UI (need a Go route first)
+
+| # | Go side (UserLevelAssistant) | Dashboard |
+| :--- | :--- | :--- |
+| G1 / D8 | `POST /api/secret/bind` `{name, target, ssid, eap_domain?}`, `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
+| G2 / D9 | `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time}]`, URLs scrubbed, newest first, capped); feature `fetch_log` | New "Downloads" card (Changes or Tasks page): what was downloaded, from where, and which task used it (match against `PROVENANCE`) |
+| G3 / D5.4 | Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
+| G4 | Read-only `[fetch]` policy (mode, allowed hosts, size cap) in `/api/capabilities` or a new `GET /api/fetch-policy` | Policy page: "Downloads" card showing what the AI may fetch |
+
+Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same change that adds the route (`docs/API_CONTRACT.md` rule).
+
+## 3. Planned features from UserLevelAssistant's cross-platform plan (later)
+
+Not for now; listed so the module structure leaves room for them.
+
+- **Unsigned-package approval** (OpenBSD, `CROSS_PLATFORM_PLAN.md` §4.4.1): a third approval button, "Approve and add to allowlist"; an allowlist view (`ula pkg-allow list|remove`).
+- **Operator takeover and phone use** (§4.7.2):
+  - a "Take control" mode on the Display page while a task is paused;
+  - browser pointer/keys go to the AI's display through `ulad`, audited, with an explicit "Resume AI";
+  - a touch-friendly stream view and approval card for phones.
+- **Console mode** (Windows, §4.7.1): a task state or event `local_interrupt` (Ctrl+Alt+Del at the machine). It must show as "Paused at the machine — resume?" and must not be confused with `paused_quota`.
+- **Install-time choices** (§4.4.2, §4.12): show `offline_phase` and the macOS ICMP setting on the Platform/Doctor pages.
+
+## 4. Order
+
+1. **D1–D7**: one dashboard PR, text, data and the approval card. No `ulad` change needed. Then bump the pin in UserLevelAssistant.
+2. **G3 → D5.4** (small).
+3. **G1 → D8**, closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
+4. **G2 → D9** and **G4**.
+5. §3 when the corresponding platform work starts.
