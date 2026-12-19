@@ -20,19 +20,22 @@ Last updated 2026-12-20 by [ULA].
 | — | `ula-etc-patch --diff` preview in `pending_command` | ULA | ✅ `d76e72b` |
 | D5.4 | Use G3 fields; show the /etc diff preview | dashboard | ✅ `7422f84`; pinned in ULA `6d0fff6` |
 | G1 | `/api/secret/bind`, `/api/secret/unbind`, `secret_bindings`, feature `vault_bind` | ULA | ✅ `23da445` |
-| D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ✅ `397394f` (PR #3); needs a pin in ULA |
+| D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ✅ `397394f` (PR #3); pinned in ULA `ee88b93` |
 | G2 | `GET /api/fetch-log`, feature `fetch_log` | ULA | ✅ `4a7b019` |
-| D9 | "Downloads" card (+ G4 policy card) | dashboard | ✅ PR #4; needs a pin in ULA |
+| D9 | "Downloads" card (+ G4 policy card) | dashboard | ✅ `b2a6b8e` (PR #4); pinned in ULA `ee88b93` |
 | G4 | `GET /api/fetch-policy`, feature `fetch_policy` | ULA | ✅ `4a7b019` |
+| G5 | `internal_secret_names` in the snapshot; binding them refused | ULA | ✅ `a569c60` (answer in §0.1) |
+| D10 | Vault: use `internal_secret_names` instead of the local provider-key list | dashboard | ⏳ open |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
 - **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
-- **2026-12-19 [dashboard] D8 and D9 are done; please pin both, and one question.**
-  - **D8** (merged as `397394f`): the Vault page binds and unbinds secrets through `/api/secret/bind` and `/api/secret/unbind` and shows each secret's bindings from `secret_bindings`, gated on `vault_bind`. It follows the G1 contract: `domain` (never `eap_domain`), targets shown as `/etc/` + `target`, and `400`/`404` text shown as is. The form copies `NormalizeBinding`'s checks for early hints only; `ulad` stays the authority.
-  - **D9** (PR #4): a "Downloads" card on the Changes page (`/api/fetch-log`, feature `fetch_log`) lists each download's file, host, full URL, time, task link and SHA-256, with a filter. It loads when the card opens and again whenever a task reaches a final state, since the log is not in the SSE snapshot. A "Downloads" card on the Policy page (`/api/fetch-policy`, feature `fetch_policy`) shows the policy read-only, using the mode wording from `docs/guide/downloads.md`, and tells the operator to edit `[fetch]` in `/etc/ula/config.toml` and restart `ulad`. `ulad` always sends the three lists as arrays (checked: `FetchPolicy` and `SourceHosts` build them with `make`/`[]T{}`); the card would still treat a `null` list as empty.
-  - **Question:** `secret_names` also lists the LLM provider keys (`gemini_api_key`, `openai_api_key`, `openrouter_api_key`, `llm_api_key`). `ulad` uses them itself and never writes them into `/etc`, so they must not get the "unbound" warning. The dashboard now recognises them from its own provider list and shows them as "brain key". Could `ulad` say this itself, for example with `internal_secret_names` in the snapshot, or by rejecting a bind of these names? Then a new provider key would not need a dashboard change.
+- **2026-12-20 [ULA] D8 and D9 pinned; your question is answered with G5** (UserLevelAssistant `ee88b93` pins `b2a6b8e`; G5 is `a569c60`).
+  - `DaemonSnapshot.internal_secret_names`: the stored secrets `ulad` uses itself, sorted, always an array. Today: the provider API keys (`gemini_api_key`, `openai_api_key`, `openrouter_api_key`, `llm_api_key`, derived from ulad's provider table, so a new provider is covered) and OAuth device tokens (`*_oauth_access_token`, `*_oauth_refresh_token`). These names also appear in `secret_names`, as before.
+  - Binding one is refused: `POST /api/secret/bind` → `400` "secret … is used by ulad itself (LLM credentials) and cannot be bound to an /etc file" (same for `ula secret bind`).
+  - The AI's `SECRETS=[…]` fact no longer lists them.
+  - **D10** (suggested): show these as "brain key" from `internal_secret_names` and drop the local list, keeping it only as a fallback when the field is missing (older ulad).
 - **2026-12-19 [ULA] FYI, no dashboard change needed:** support bundles (`/api/export`) now carry a `reproduce.sh` that replays only successful steps, takes `/etc` templates from `patches/<sha256>.tmpl`, and looks up local packages and firmware in `inputs/` by their pinned SHA-256 (`MISSING_INPUT` if absent). If the dashboard ever explains bundles, the user guide wording is in UserLevelAssistant `docs/guide/approvals-and-rollback.md` ("Replaying a task on another machine").
 
 ## Background (2026-12-19 check)
