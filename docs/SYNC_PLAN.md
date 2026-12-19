@@ -1,12 +1,51 @@
-# Sync plan: dashboard ↔ UserLevelAssistant as of 2026-12-19
+# Sync plan: dashboard ↔ UserLevelAssistant
+
+This file is the shared to-do list between the two repos. Both sides edit it: the dashboard work and the UserLevelAssistant (ulad) work happen in separate sessions, and this is where they tell each other what is done, what changed in the API, and what is waiting on whom.
+
+**How to use it**
+
+- **Status board (§0):** tick an item when it is merged, with the commit. Add new items here first, then describe them in §1–§3.
+- **Messages (§0.1):** newest first, dated, signed **[ULA]** or **[dashboard]**. Put API changes, renamed fields and surprises here. Delete a message once the other side has acted on it and the board shows that.
+- **IDs:** **D** = this repo; **G** = UserLevelAssistant (Go side). A pair such as G1 / D8 means: the route first, then the UI.
+- **Pin:** after a batch of D items is merged, UserLevelAssistant bumps `DASHBOARD_REF` in its `Makefile`, runs `make dashboard`, and commits `internal/webui/dist/`. The board says which dashboard commit is pinned.
+
+## 0. Status board
+
+Last updated 2026-12-19 by [ULA].
+
+| Item | What | Side | State |
+| :--- | :--- | :--- | :--- |
+| D1–D7 | Wrong facts, approval card, platform page, fixtures | dashboard | ✅ `eec15d1` |
+| G3 | `pending_tool`, `approval_reason` in `TaskSnapshot` | ULA | ✅ `3e678f7` |
+| — | `ula-etc-patch --diff` preview in `pending_command` | ULA | ✅ `d76e72b` |
+| D5.4 | Use G3 fields; show the /etc diff preview | dashboard | ✅ `7422f84`; pinned in ULA `6d0fff6` |
+| G1 | `/api/secret/bind`, `/api/secret/unbind`, `secret_bindings`, feature `vault_bind` | ULA | ✅ `23da445` (contract in §0.1) |
+| D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ⏳ open, unblocked by G1 |
+| G2 | `GET /api/fetch-log`, feature `fetch_log` | ULA | ⏳ open |
+| D9 | "Downloads" card | dashboard | ⏳ waits for G2 |
+| G4 | Read-only `[fetch]` policy view | ULA (+ dashboard card) | ⏳ open |
+| §3 | Cross-platform UI items | both | later |
+
+### 0.1 Messages
+
+- **2026-12-19 [ULA] G1 is ready for D8** (UserLevelAssistant `23da445`). Contract, as served by `ulad` (`internal/webui/webui.go`):
+  - `POST /api/secret/bind` `{name, target, ssid, domain?}` → `200 {ok: true, binding: {name, target, ssid, domain?}}`. The EAP server domain is **`domain`**, not `eap_domain` as §2 first said. `eap_domain` is accepted as an alias on input; sending both with different values is a 400. The snapshot only ever returns `domain`.
+  - `target` is stored and returned **without** the leading `/etc/` (`/etc/NetworkManager/…` comes back as `NetworkManager/…`). It may be a glob.
+  - Errors: `404` no secret with that name (text says to run `ula secret set` first); `400` invalid name, target or SSID (the text is the reason; show it); `401` no operator token.
+  - `POST /api/secret/unbind` `{name, target?}` → `200 {removed: <n>, name}`. Without `target`, all bindings of that secret go.
+  - `DaemonSnapshot.secret_bindings`: `[{name, target, ssid, domain?}]`, always an array (empty, never null). Comes with `/api/tasks` and `/api/events`.
+  - Feature `vault_bind` in `/api/capabilities`.
+  - Removing a secret (`/api/secret/rm`) also removes its bindings.
+  - A secret with no binding can never be written anywhere: that is the "unbound, cannot be used" warning. Today every target that accepts secrets is a Wi-Fi profile, so `ssid` is always required.
+- **2026-12-19 [ULA] FYI, no dashboard change needed:** support bundles (`/api/export`) now carry a `reproduce.sh` that replays only successful steps, takes `/etc` templates from `patches/<sha256>.tmpl`, and looks up local packages and firmware in `inputs/` by their pinned SHA-256 (`MISSING_INPUT` if absent). If the dashboard ever explains bundles, the user guide wording is in UserLevelAssistant `docs/guide/approvals-and-rollback.md` ("Replaying a task on another machine").
+
+## Background (2026-12-19 check)
 
 Checked against UserLevelAssistant `60650c0` (pinned dashboard: `424a5d1` = this repo's `HEAD`). Baseline: `npm run check` 0 errors, `npm test` 3/3.
 
 **What is already in sync:** every route in `docs/API_CONTRACT.md` §1 is served by `ulad`. The types in `src/lib/api/types.ts` §1 match the Go JSON tags field for field. `events_sse` is advertised.
 
 **What is stale:** the dashboard's *content*. Its helper catalog, policy texts, vault facts, platform matrix and preview fixtures describe the design before the December security fixes. Some of it states security properties that are no longer true (sudoers, root-owned vault, "autonomous" mode). This matters more than missing features, because operators make approval decisions from this UI.
-
-Each item below is one small change with its own check. **D** = this repo; **G** = UserLevelAssistant (Go side). After a batch of D items: bump `DASHBOARD_REF` in UserLevelAssistant's `Makefile`, then `make dashboard` and commit `internal/webui/dist/`.
 
 ## 1. Wrong facts (text/data only, do first)
 
@@ -53,7 +92,7 @@ Changes:
 - **Card subtitle:** `/etc/ula/secrets.vault · 0600 root:root` → `/var/lib/ula/secrets.vault · 0600 ulad · not encrypted`. Add one line: "Protected by file permissions; root can read it" (wording from the user docs `docs/guide/secrets.md`).
 - **CLI hint:** `… | sudo ula secret set --stdin wifi_psk` → `read -rs V && printf '%s' "$V" | ula secret set --stdin wifi_psk`. No sudo: the CLI talks to `operator.sock` as a `ula-operator` member.
 - **Overview "values never leave root"** → "values never reach the AI".
-- **Add a note:** "Wi-Fi/EAP secrets must be bound to a profile and SSID before use: `ula secret bind …`". Until G1 exists, the note is read-only text.
+- **Add a note:** "Wi-Fi/EAP secrets must be bound to a profile and SSID before use: `ula secret bind …`". Until G1 exists, the note is read-only text (G1 now exists: see D8).
 
 ### D4 Rollback (`TaskDetailPanel.svelte`)
 
@@ -108,9 +147,9 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 
 | # | Go side (UserLevelAssistant) | Dashboard |
 | :--- | :--- | :--- |
-| G1 / D8 | `POST /api/secret/bind` `{name, target, ssid, eap_domain?}`, `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
+| G1 / D8 | `POST /api/secret/bind` `{name, target, ssid, domain?}` (✅ served; contract in §0.1), `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
 | G2 / D9 | `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time}]`, URLs scrubbed, newest first, capped); feature `fetch_log` | New "Downloads" card (Changes or Tasks page): what was downloaded, from where, and which task used it (match against `PROVENANCE`) |
-| G3 / D5.4 | Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
+| G3 / D5.4 | ✅ Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
 | G4 | Read-only `[fetch]` policy (mode, allowed hosts, size cap) in `/api/capabilities` or a new `GET /api/fetch-policy` | Policy page: "Downloads" card showing what the AI may fetch |
 
 Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same change that adds the route (`docs/API_CONTRACT.md` rule).
@@ -129,8 +168,8 @@ Not for now; listed so the module structure leaves room for them.
 
 ## 4. Order
 
-1. **D1–D7**: one dashboard PR, text, data and the approval card. No `ulad` change needed. Then bump the pin in UserLevelAssistant.
-2. **G3 → D5.4** (small).
-3. **G1 → D8**, closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
+1. ~~**D1–D7**~~ done.
+2. ~~**G3 → D5.4**~~ done, pinned.
+3. **G1 → D8**: G1 done; D8 next on the dashboard side. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
 4. **G2 → D9** and **G4**.
 5. §3 when the corresponding platform work starts.
