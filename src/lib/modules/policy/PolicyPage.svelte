@@ -8,6 +8,8 @@
 	import PageHeader from '../../ui/PageHeader.svelte';
 	import { rovingKeydown } from '../../ui/a11y.ts';
 	import { ALWAYS_APPROVE, POLICY_EXTRA, policyLabel, resolvePolicy } from '../../domain/approval.ts';
+	import FeatureGate from '../FeatureGate.svelte';
+	import FetchPolicyView from './FetchPolicyView.svelte';
 
 	const POLICIES: { id: ApprovalPolicy; title: string; body: string; risk: string }[] = [
 		{ id: 'tier_c_all', title: 'Approve every root change', body: 'Pause before /etc patches, package installs and certificate operations.', risk: 'Default · safest' },
@@ -106,6 +108,12 @@
 				<p class="pending-note muted">Select a policy, then apply it.</p>
 			{/if}
 		</div>
+	</Card>
+
+	<Card title="Downloads" subtitle="What the AI may fetch from the internet (set in /etc/ula/config.toml)">
+		<FeatureGate feature="fetch_policy" milestone="m2" compact>
+			{#snippet children(source)}<FetchPolicyView {source} />{/snippet}
+		</FeatureGate>
 	</Card>
 
 	<Card title="Operator preferences" subtitle="Free-form key/value hints (e.g. preferred editor, locale, network manager)">

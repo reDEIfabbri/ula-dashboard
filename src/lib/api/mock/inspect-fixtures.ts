@@ -5,7 +5,7 @@
  */
 
 const SHA_PKG = '9f2c4e71a0b35d8e6c1f47a2b9d03e85f6a1c27d4b8e90f3a56c1d27e48b9f01';
-const SHA_FW = '3b7e19c4d0a2f85e61c94b7d2a03f18e5c6b9d47a1e20f38c5d6b7a9e04f12c3';
+export const SHA_FW = '3b7e19c4d0a2f85e61c94b7d2a03f18e5c6b9d47a1e20f38c5d6b7a9e04f12c3';
 
 function scriptBody(name: string, lines: string[], blocks: string[] = []): string[] {
 	const bytes = lines.reduce((n, l) => n + l.length + 1, 0);

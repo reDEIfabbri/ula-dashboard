@@ -112,6 +112,11 @@ export function createHttpApi(): UlaApi {
 			dlp: () => request('/api/dlp', undefined, 'dlp_status')
 		},
 
+		fetch: {
+			log: () => request('/api/fetch-log', undefined, 'fetch_log'),
+			policy: () => request('/api/fetch-policy', undefined, 'fetch_policy')
+		},
+
 		prefs: {
 			set: (key, value) => post('/api/pref', { key, value }),
 			setApprovalPolicy: (policy) => post('/api/pref', { key: 'approval_policy', value: policy })

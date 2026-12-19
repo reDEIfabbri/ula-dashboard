@@ -10,6 +10,8 @@ import type {
 	DlpStatus,
 	DoctorReport,
 	EtcCommit,
+	FetchLogEntry,
+	FetchPolicy,
 	GuiActionResult,
 	GuiTool,
 	HelperStatus,
@@ -72,6 +74,14 @@ export interface UlaApi {
 		unbind(name: string, target?: string): Promise<number>;
 		/** (proposed) */
 		dlp(): Promise<DlpStatus>;
+	};
+
+	/** ula-fetch downloads and the [fetch] policy. Not in the SSE snapshot: fetch on demand. */
+	fetch: {
+		/** GET /api/fetch-log (feature fetch_log): newest first, at most 500. */
+		log(): Promise<FetchLogEntry[]>;
+		/** GET /api/fetch-policy (feature fetch_policy): read-only, set in /etc/ula/config.toml. */
+		policy(): Promise<FetchPolicy>;
 	};
 
 	prefs: {
