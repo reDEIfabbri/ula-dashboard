@@ -46,12 +46,13 @@
 
 <PageHeader
 	title="Vault & DLP"
-	description="Secrets are write-only. The agent only ever sees opaque handles like {'{{ULA_SECRET:wifi_psk}}'}; root helpers inject the value in memory."
+	description="Secrets are write-only. The agent only ever sees opaque handles like {'{{ULA_SECRET:wifi_psk}}'}; root helpers inject the value in memory, so values never reach the AI."
 />
 
 <div class="grid-2">
 	<div class="stack">
-		<Card title="Stored handles" subtitle="/etc/ula/secrets.vault · 0600 root:root">
+		<Card title="Stored handles" subtitle="/var/lib/ula/secrets.vault · 0600 ulad · not encrypted">
+			<p class="note">Protected by file permissions; root can read it.</p>
 			{#if names.length}
 				<ul class="secrets">
 					{#each names as n (n)}
@@ -65,6 +66,10 @@
 			{:else}
 				<EmptyState icon="key" title="Vault is empty">Add a secret, then reference it by name in a goal.</EmptyState>
 			{/if}
+			<p class="note bind">
+				<Icon name="alert" size={14} />
+				<span>Wi-Fi/EAP secrets must be bound to a profile and SSID before use: <code>ula secret bind …</code></span>
+			</p>
 		</Card>
 
 		<Card title="Add secret">
@@ -96,7 +101,8 @@
 			</form>
 			{#snippet footer()}
 				Prefer the CLI on shared screens:
-				<CodeBlock code={"printf '%s' \"$VALUE\" | sudo ula secret set --stdin wifi_psk"} />
+				<CodeBlock code={"read -rs V && printf '%s' \"$V\" | ula secret set --stdin wifi_psk"} />
+				<p class="note">No sudo: as a member of <code>ula-operator</code>, the CLI talks to <code>operator.sock</code>.</p>
 			{/snippet}
 		</Card>
 	</div>
@@ -119,6 +125,17 @@
 </ConfirmDialog>
 
 <style>
+	.note {
+		font: var(--text-caption);
+		color: var(--fg-muted);
+		margin: 0 0 var(--space-3);
+	}
+	.note.bind {
+		display: flex;
+		gap: var(--space-2);
+		align-items: baseline;
+		margin: var(--space-3) 0 0;
+	}
 	.secrets {
 		list-style: none;
 		margin: 0;

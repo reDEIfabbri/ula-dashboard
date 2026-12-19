@@ -20,10 +20,10 @@ const delay = <T>(v: T, ms = 160 + Math.random() * 200) =>
 export function createMockApi(): UlaApi {
 	const tasks: TaskSnapshot[] = structuredClone(fx.fixtureTasks);
 	const secrets = new Set(['wifi_psk', 'db_admin_pass', 'openrouter_api_key', 'gemini_api_key']);
-	const prefs: Record<string, string> = { approval_policy: 'tier_c_pkg' };
+	const prefs: Record<string, string> = { approval_policy: 'tier_c_all' };
 	let brain = structuredClone(fx.fixtureBrain);
 	let authed = true;
-	let seq = 8;
+	let seq = 10;
 
 	// advance running tasks so the UI shows live movement
 	setInterval(() => {

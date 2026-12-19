@@ -43,7 +43,7 @@
 	const meta = $derived(stateMeta(task.state));
 
 	async function rollback() {
-		await toasts.run('Rollback', () => api.tasks.rollback(task.id), `/etc restored for ${task.id}`);
+		await toasts.run('Rollback', () => api.tasks.rollback(task.id), `Rolled back ${task.id}`);
 		await daemon.refresh();
 	}
 </script>
@@ -59,7 +59,7 @@
 		<p class="muted small">{meta.description}</p>
 		<div class="row actions">
 			{#if task.can_rollback}
-				<Button variant="danger" size="sm" icon="undo" aria-haspopup="dialog" onclick={() => (confirmRollback = true)}>Roll back /etc</Button>
+				<Button variant="danger" size="sm" icon="undo" aria-haspopup="dialog" onclick={() => (confirmRollback = true)}>Roll back</Button>
 			{/if}
 			<Button size="sm" icon="download" href={api.tasks.exportUrl(task.id)}>Export bundle</Button>
 		</div>
@@ -136,7 +136,8 @@
 </section>
 
 <ConfirmDialog bind:open={confirmRollback} title="Roll back {task.id}?" confirmLabel="Roll back" tone="danger" onconfirm={rollback}>
-	<p>ula-etc-snapshot restores <code>/etc</code> to the pre-task commit. Package installs are not reverted. This is recorded in the audit log.</p>
+	<p>This restores <code>/etc</code> to the pre-task snapshot, removes firmware files the task installed, and restores Wi-Fi profiles from the root-only copy.</p>
+	<p><strong>Package installs are not reverted.</strong> The rollback is recorded in the audit log.</p>
 </ConfirmDialog>
 
 <style>

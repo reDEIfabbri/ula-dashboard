@@ -11,12 +11,35 @@ import type {
 	TaskSnapshot
 } from '../types.ts';
 import { HELPERS } from '../../domain/helpers.ts';
+import { FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from './inspect-fixtures.ts';
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const ahead = (min: number) => new Date(now + min * 60_000).toISOString();
 
 export const fixtureTasks: TaskSnapshot[] = [
+	{
+		id: 'task-0009',
+		goal: 'Get the Acme USB Wi-Fi stick working; the vendor only ships a DKMS .deb',
+		state: 'awaiting_approval',
+		backend: 'http_api',
+		step: 4,
+		last_tool: 'ula-pkg-local',
+		pending_approval: true,
+		pending_command: PKG_LOCAL_PENDING,
+		artifact_dir: '/var/lib/ula/tasks/task-0009'
+	},
+	{
+		id: 'task-0008',
+		goal: 'Intel AX200 Wi-Fi: install the missing iwlwifi firmware',
+		state: 'awaiting_approval',
+		backend: 'cli_bridge',
+		step: 5,
+		last_tool: 'ula-fw-install',
+		pending_approval: true,
+		pending_command: FW_INSTALL_PENDING,
+		artifact_dir: '/var/lib/ula/tasks/task-0008'
+	},
 	{
 		id: 'task-0007',
 		goal: 'Install pipewire-jack and realtime-privileges, then tune qjackctl on :99',
@@ -129,7 +152,7 @@ export const fixtureFacts: Record<string, string> = {
 	OS: 'Kali 2026.4 KERN=7.0.0-kali1 INIT=systemd PKG=apt',
 	DISPLAY: ':99 1280x720x16 i3wm',
 	SECRETS: 'wifi_psk,db_admin_pass,openrouter_api_key',
-	PREF: 'approval_policy=tier_c_pkg',
+	PREF: 'approval_policy=tier_c_all',
 	FSMAP: '/etc/NetworkManager /etc/pipewire /etc/wireguard /srv/www'
 };
 
@@ -193,11 +216,11 @@ export const fixtureDoctor: DoctorReport = {
 			id: 'privilege',
 			title: 'Privilege boundaries',
 			checks: [
-				{ id: 'sudoers', title: '90-ula sudoers validates (visudo -cf)', status: 'pass' },
+				{ id: 'tierc-broker', title: 'Tier C broker running, accepts UID ulad only', status: 'pass' },
 				{ id: 'polkit', title: '90-ula.rules polkit loaded', status: 'pass' },
 				{ id: 'udev', title: '90-ula.rules udev applied', status: 'pass' },
-				{ id: 'setcap', title: 'Tier B setcap bits on /usr/local/libexec/ula/*', status: 'fail', detail: 'ula-net-ctl missing cap_net_admin+ep', fix: 'sudo sh scripts/install.sh --repair-caps' },
-				{ id: 'landlock', title: 'Landlock ABI ≥ 3', status: 'pass', detail: 'ABI 6' },
+				{ id: 'setcap', title: 'Tier B setcap bits on /usr/local/libexec/ula/*', status: 'fail', detail: 'ula-net-ctl missing cap_net_admin+ep', fix: 'sudo sh scripts/install.sh' },
+				{ id: 'landlock', title: 'Landlock available (privileged helpers fail closed)', status: 'pass', detail: 'ABI 6' },
 				{ id: 'seccomp', title: 'seccomp-bpf available', status: 'pass' }
 			]
 		},
@@ -205,7 +228,7 @@ export const fixtureDoctor: DoctorReport = {
 			id: 'network',
 			title: 'Egress confinement',
 			checks: [
-				{ id: 'nft', title: '90-ula-egress.nft loaded (ula-worker.slice drop)', status: 'pass' },
+				{ id: 'nft', title: 'Egress ruleset loaded incl. ICMP rules', status: 'pass' },
 				{ id: 'egress-test', title: 'Worker cannot open AF_INET socket', status: 'pass' },
 				{ id: 'doc-proxy', title: 'doc-proxy.sock whitelist active', status: 'pass' },
 				{ id: 'pf', title: 'pf anchor (BSD only)', status: 'skip' }
@@ -217,7 +240,7 @@ export const fixtureDoctor: DoctorReport = {
 			checks: [
 				{ id: 'ulad', title: 'ulad.service active', status: 'pass' },
 				{ id: 'worker', title: 'ula-worker.service active', status: 'pass' },
-				{ id: 'vault', title: 'secrets.vault 0600 root:root', status: 'warn', detail: 'vault has 0 OAuth refresh tokens' }
+				{ id: 'vault', title: 'secrets.vault 0600 ulad', status: 'warn', detail: 'vault has 0 OAuth refresh tokens' }
 			]
 		}
 	]
@@ -228,7 +251,7 @@ export const fixturePlatform: PlatformInfo = {
 	distro: 'Kali GNU/Linux Rolling',
 	kernel: '7.0.0-kali1-amd64',
 	arch: 'amd64',
-	privilege_backend: 'sudoers',
+	privilege_backend: 'tierc-broker',
 	display_backend: 'xvfb_i3',
 	package_backend: 'apt',
 	firewall_backend: 'nftables',
@@ -251,7 +274,7 @@ export const fixtureDlp: DlpStatus = {
 		{ id: 'L2', title: 'Kernel isolation', active: true, detail: 'UID ula cannot read vault, ulad memory, or ~/.ssh' },
 		{ id: 'L3', title: 'Aho-Corasick scrubber', active: true, detail: 'All tool output, logs, UI payloads scrubbed in ulad' },
 		{ id: 'L4', title: 'Blind injection', active: true, detail: 'ula-etc-patch writes secrets in-memory into 0600 files' },
-		{ id: 'L5', title: 'Egress lock', active: true, detail: 'nftables drops worker AF_INET/AF_INET6' }
+		{ id: 'L5', title: 'Egress lock', active: true, detail: 'nftables drops every protocol from UID ula (TCP, UDP, ICMP except TTL 1, raw IP)' }
 	]
 };
 
