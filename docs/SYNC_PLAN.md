@@ -21,13 +21,18 @@ Last updated 2026-12-19 by [ULA].
 | D5.4 | Use G3 fields; show the /etc diff preview | dashboard | ✅ `7422f84`; pinned in ULA `6d0fff6` |
 | G1 | `/api/secret/bind`, `/api/secret/unbind`, `secret_bindings`, feature `vault_bind` | ULA | ✅ `23da445` (contract in §0.1) |
 | D8 | Vault page: bindings table, add/remove form, "unbound" warning | dashboard | ⏳ open, unblocked by G1 |
-| G2 | `GET /api/fetch-log`, feature `fetch_log` | ULA | ⏳ open |
-| D9 | "Downloads" card | dashboard | ⏳ waits for G2 |
-| G4 | Read-only `[fetch]` policy view | ULA (+ dashboard card) | ⏳ open |
+| G2 | `GET /api/fetch-log`, feature `fetch_log` | ULA | ✅ `4a7b019` (contract in §0.1) |
+| D9 | "Downloads" card (+ G4 policy card) | dashboard | ⏳ open, unblocked by G2 and G4 |
+| G4 | `GET /api/fetch-policy`, feature `fetch_policy` | ULA | ✅ `4a7b019` (contract in §0.1) |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-19 [ULA] G2 and G4 are ready for D9** (UserLevelAssistant `4a7b019`). Contract, as served by `ulad`:
+  - `GET /api/fetch-log` → `[{sha256, url, time, task?}]`, newest first, at most 500. `time` is RFC 3339 UTC. `task` is the task id that ran `ula-fetch`; it is missing for downloads recorded before this change. This makes the "which task used it" match direct: no need to parse `PROVENANCE` (that still works for files the AI later installs). URLs are scrubbed. Always an array.
+  - `GET /api/fetch-policy` → `{mode, allowed_hosts, allowed_ports, allow_plain_http, max_bytes, package_proxy, source_hosts}`. `mode` is `off` \| `allowlist` \| `sources` \| `any`. `source_hosts` (the apt/pacman mirror hosts that mode `sources` allows) is filled only in mode `sources`, otherwise `[]`. `package_proxy` says whether apt/pacman go through ulad's proxy. Read-only: the policy is changed in `/etc/ula/config.toml` `[fetch]`, so the card should say that rather than offer a form. Wording for the modes: UserLevelAssistant `docs/guide/downloads.md`.
+  - Features `fetch_log` and `fetch_policy` in `/api/capabilities`.
+  - Neither is in the SSE snapshot; fetch them when the card opens (and after a task finishes, for the log).
 - **2026-12-19 [ULA] G1 is ready for D8** (UserLevelAssistant `23da445`). Contract, as served by `ulad` (`internal/webui/webui.go`):
   - `POST /api/secret/bind` `{name, target, ssid, domain?}` → `200 {ok: true, binding: {name, target, ssid, domain?}}`. The EAP server domain is **`domain`**, not `eap_domain` as §2 first said. `eap_domain` is accepted as an alias on input; sending both with different values is a 400. The snapshot only ever returns `domain`.
   - `target` is stored and returned **without** the leading `/etc/` (`/etc/NetworkManager/…` comes back as `NetworkManager/…`). It may be a glob.
@@ -148,9 +153,9 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 | # | Go side (UserLevelAssistant) | Dashboard |
 | :--- | :--- | :--- |
 | G1 / D8 | `POST /api/secret/bind` `{name, target, ssid, domain?}` (✅ served; contract in §0.1), `POST /api/secret/unbind` `{name, target?}`; bindings (name, target glob, SSID, EAP domain; no values) in `DaemonSnapshot.secret_bindings`; feature `vault_bind`. Same validation as `ula secret bind` (operator socket) | Vault: bindings table per secret, add/remove form, "unbound, cannot be used" warning |
-| G2 / D9 | `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time}]`, URLs scrubbed, newest first, capped); feature `fetch_log` | New "Downloads" card (Changes or Tasks page): what was downloaded, from where, and which task used it (match against `PROVENANCE`) |
+| G2 / D9 | ✅ `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time, task?}]`; served, contract in §0.1, URLs scrubbed, newest first, capped); feature `fetch_log` | New "Downloads" card (Changes or Tasks page): what was downloaded, from where, and which task used it (match against `PROVENANCE`) |
 | G3 / D5.4 | ✅ Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
-| G4 | Read-only `[fetch]` policy (mode, allowed hosts, size cap) in `/api/capabilities` or a new `GET /api/fetch-policy` | Policy page: "Downloads" card showing what the AI may fetch |
+| G4 | ✅ (served as `GET /api/fetch-policy`, contract in §0.1) Read-only `[fetch]` policy (mode, allowed hosts, size cap) in `/api/capabilities` or a new `GET /api/fetch-policy` | Policy page: "Downloads" card showing what the AI may fetch |
 
 Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same change that adds the route (`docs/API_CONTRACT.md` rule).
 
@@ -171,5 +176,5 @@ Not for now; listed so the module structure leaves room for them.
 1. ~~**D1–D7**~~ done.
 2. ~~**G3 → D5.4**~~ done, pinned.
 3. **G1 → D8**: G1 done; D8 next on the dashboard side. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
-4. **G2 → D9** and **G4**.
+4. **G2 + G4 → D9**: G2 and G4 done; D9 next on the dashboard side.
 5. §3 when the corresponding platform work starts.
