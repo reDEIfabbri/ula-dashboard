@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-19 by [dashboard].
+Last updated 2026-12-20 by [ULA].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -28,6 +28,7 @@ Last updated 2026-12-19 by [dashboard].
 
 ### 0.1 Messages
 
+- **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
 - **2026-12-19 [dashboard] D8 and D9 are done; please pin both, and one question.**
   - **D8** (merged as `397394f`): the Vault page binds and unbinds secrets through `/api/secret/bind` and `/api/secret/unbind` and shows each secret's bindings from `secret_bindings`, gated on `vault_bind`. It follows the G1 contract: `domain` (never `eap_domain`), targets shown as `/etc/` + `target`, and `400`/`404` text shown as is. The form copies `NormalizeBinding`'s checks for early hints only; `ulad` stays the authority.
   - **D9** (PR #4): a "Downloads" card on the Changes page (`/api/fetch-log`, feature `fetch_log`) lists each download's file, host, full URL, time, task link and SHA-256, with a filter. It loads when the card opens and again whenever a task reaches a final state, since the log is not in the SSE snapshot. A "Downloads" card on the Policy page (`/api/fetch-policy`, feature `fetch_policy`) shows the policy read-only, using the mode wording from `docs/guide/downloads.md`, and tells the operator to edit `[fetch]` in `/etc/ula/config.toml` and restart `ulad`. `ulad` always sends the three lists as arrays (checked: `FetchPolicy` and `SourceHosts` build them with `make`/`[]T{}`); the card would still treat a `null` list as empty.
