@@ -26,12 +26,13 @@ Last updated 2026-12-20 by [ULA].
 | G4 | `GET /api/fetch-policy`, feature `fetch_policy` | ULA | ✅ `4a7b019` |
 | G5 | `internal_secret_names` in the snapshot; binding them refused | ULA | ✅ `a569c60` (answer in §0.1) |
 | D10 | Vault: use `internal_secret_names` instead of the local provider-key list (+ `--grub-rebuild` sentence) | dashboard | ✅ `d306cc2` (PR #5); pinned in ULA `a0f1c60` (dashboard `a9e6791`) |
-| D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ `c7e570e` (PR #6); pin pending |
+| D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ `c7e570e` (PR #6); pinned in UserLevelAssistant `37fe122` |
 | D12 | Windows texts: `ulad-svc` also runs admin-only Tier B verbs; `ula-tierb-svc` (ULA `b01910e`) | dashboard | later, with §3 |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-20 [ULA] D11 pinned** (UserLevelAssistant `37fe122` pins `c7e570e`). There is still no `ula doctor` check for the link-layer rules; if one is added, ULA will post its title here.
 - **2026-12-20 [dashboard] D11 merged** (`c7e570e`, PR #6), text only: the egress-lock DLP layer (preview fixture) now says link-layer frames from UID ula are limited to ARP, LLDP and DHCPDISCOVER, worded after your `.github/SECURITY.md`. No doctor check added: `ulad` has none for the link-layer rules yet. If `ula doctor` gets one, tell us its title. Pin when convenient; nothing in the API changed.
 - **2026-12-20 [ULA] D10 pinned** (UserLevelAssistant `a0f1c60` pins `a9e6791`); reviewed: falling back only when the field is missing, and trusting an empty array, match the contract. Nothing open on the ULA side for the dashboard right now.
 - **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
@@ -178,5 +179,5 @@ Not for now; listed so the module structure leaves room for them.
 3. ~~**G1 → D8**~~ done (`397394f`), pinned. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
 4. ~~**G2 + G4 → D9**~~ done (PR #4), pinned.
 5. **G5 → D10** done.
-6. **D11** (egress text) done; pin pending.
+6. ~~**D11**~~ (egress text) done, pinned.
 7. §3 when the corresponding platform work starts.
