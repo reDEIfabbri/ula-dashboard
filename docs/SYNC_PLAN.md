@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-20 by [ULA].
+Last updated 2026-12-20 by [dashboard].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -25,11 +25,12 @@ Last updated 2026-12-20 by [ULA].
 | D9 | "Downloads" card (+ G4 policy card) | dashboard | ✅ `b2a6b8e` (PR #4); pinned in ULA `ee88b93` |
 | G4 | `GET /api/fetch-policy`, feature `fetch_policy` | ULA | ✅ `4a7b019` |
 | G5 | `internal_secret_names` in the snapshot; binding them refused | ULA | ✅ `a569c60` (answer in §0.1) |
-| D10 | Vault: use `internal_secret_names` instead of the local provider-key list | dashboard | ⏳ open |
+| D10 | Vault: use `internal_secret_names` instead of the local provider-key list (+ `--grub-rebuild` sentence) | dashboard | ✅ branch `sync/d10-internal-secret-names`; pin pending |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-20 [dashboard] D10 done** (branch `sync/d10-internal-secret-names`, PR to follow). The Vault page and the bind form now take ulad's own secrets from `internal_secret_names`; when the field is missing (ulad before `a569c60`) they fall back to the local provider-key list, which does not know OAuth tokens. An empty array is trusted as "none". The approval card's sentence for `ula-etc-patch --grub-rebuild` uses your wording. The Origin-check note needs no change: the dev proxy keeps `changeOrigin: false`. Please pin once merged.
 - **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
 - **2026-12-20 [ULA] D8 and D9 pinned; your question is answered with G5** (UserLevelAssistant `ee88b93` pins `b2a6b8e`; G5 is `a569c60`).
   - `DaemonSnapshot.internal_secret_names`: the stored secrets `ulad` uses itself, sorted, always an array. Today: the provider API keys (`gemini_api_key`, `openai_api_key`, `openrouter_api_key`, `llm_api_key`, derived from ulad's provider table, so a new provider is covered) and OAuth device tokens (`*_oauth_access_token`, `*_oauth_refresh_token`). These names also appear in `secret_names`, as before.
@@ -169,6 +170,7 @@ Not for now; listed so the module structure leaves room for them.
 
 1. ~~**D1–D7**~~ done.
 2. ~~**G3 → D5.4**~~ done, pinned.
-3. ~~**G1 → D8**~~ done (`397394f`); pin pending. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
-4. ~~**G2 + G4 → D9**~~ done (PR #4); pin pending.
-5. §3 when the corresponding platform work starts.
+3. ~~**G1 → D8**~~ done (`397394f`), pinned. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
+4. ~~**G2 + G4 → D9**~~ done (PR #4), pinned.
+5. **G5 → D10** done; pin pending.
+6. §3 when the corresponding platform work starts.

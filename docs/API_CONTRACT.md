@@ -13,7 +13,7 @@ All responses pass through `writeScrubbedJSON` (DLP Layer 3). Mutating routes re
 | GET | `/api/auth/status` | | `AuthStatus` | `auth.status` |
 | POST | `/api/auth/login` | `{token}` | sets cookie | `auth.login` |
 | POST | `/api/auth/logout` | | clears cookie | `auth.logout` |
-| GET | `/api/tasks` | | `DaemonSnapshot` (with `secret_bindings` when `vault_bind`) | `system.snapshot` |
+| GET | `/api/tasks` | | `DaemonSnapshot` (with `secret_bindings` when `vault_bind`; `internal_secret_names` from ulad `a569c60`, no feature flag: missing means older ulad) | `system.snapshot` |
 | GET | `/api/task?id=` | | `TaskDetail` | `tasks.detail` |
 | POST | `/api/ask` | `{goal}` | `TaskSnapshot` (202) | `tasks.submit` |
 | POST | `/api/approve` | `{task_id, allow}` | `{ok}` | `tasks.approve` |

@@ -2,7 +2,10 @@ import type { UlaApi } from '../contract.ts';
 import { ApiError } from '../errors.ts';
 import type { DaemonSnapshot, FeatureId, SecretBinding, TaskSnapshot } from '../types.ts';
 import * as fx from './fixtures.ts';
-import { normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
+import { BRAIN_KEY_NAMES, normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
+
+/** As ulad's provider table plus OAuth device tokens (G5, a569c60). */
+const isInternalSecret = (n: string) => BRAIN_KEY_NAMES.has(n) || /_oauth_(access|refresh)_token$/.test(n);
 
 const ALL_FEATURES: FeatureId[] = [
 	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'fetch_log', 'fetch_policy', 'prefs', 'gui_actions',
@@ -20,7 +23,7 @@ const delay = <T>(v: T, ms = 160 + Math.random() * 200) =>
  */
 export function createMockApi(): UlaApi {
 	const tasks: TaskSnapshot[] = structuredClone(fx.fixtureTasks);
-	const secrets = new Set(['wifi_psk', 'db_admin_pass', 'openrouter_api_key', 'gemini_api_key']);
+	const secrets = new Set(['wifi_psk', 'db_admin_pass', 'openrouter_api_key', 'gemini_api_key', 'openai_oauth_refresh_token']);
 	let bindings: SecretBinding[] = structuredClone(fx.fixtureBindings);
 	const prefs: Record<string, string> = { approval_policy: 'tier_c_all' };
 	let brain = structuredClone(fx.fixtureBrain);
@@ -61,6 +64,7 @@ export function createMockApi(): UlaApi {
 					facts: fx.fixtureFacts,
 					secret_names: [...secrets].sort(),
 					secret_bindings: bindings,
+					internal_secret_names: [...secrets].filter(isInternalSecret).sort(),
 					prefs,
 					brain: { ...brain, api_key: undefined },
 					active_viewers: 1
@@ -145,6 +149,7 @@ export function createMockApi(): UlaApi {
 			},
 			bind: async (b) => {
 				if (!secrets.has(b.name)) throw new ApiError(404, `no secret named ${b.name}; store it with ula secret set first`);
+				if (isInternalSecret(b.name)) throw new ApiError(400, `secret ${b.name} is used by ulad itself (LLM credentials) and cannot be bound to an /etc file`);
 				const firstError = Object.values(validateBinding(b))[0];
 				if (firstError) throw new ApiError(400, firstError);
 				const stored: SecretBinding = { name: b.name, target: normalizeTarget(b.target), ssid: b.ssid, ...(b.domain ? { domain: b.domain } : {}) };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/errors.ts';
 import { createMockApi } from '../api/mock/index.ts';
-import { BRAIN_KEY_NAMES, bindingsByName, displayTarget, isBrainKey, normalizeTarget, validateBinding } from './vault-bindings.ts';
+import { BRAIN_KEY_NAMES, bindingsByName, displayTarget, internalSecretNames, normalizeTarget, validateBinding } from './vault-bindings.ts';
 
 const ok = { name: 'wifi_psk', target: 'NetworkManager/system-connections/Home.nmconnection', ssid: 'Home' };
 
@@ -58,9 +58,18 @@ describe('binding helpers', () => {
 		expect(displayTarget('NetworkManager/x')).toBe('/etc/NetworkManager/x');
 	});
 
-	it('knows the LLM provider keys ulad reads from the vault itself', () => {
+	it('takes ulad\'s own secrets from internal_secret_names (G5), even an empty list', () => {
+		const s = internalSecretNames({ internal_secret_names: ['gemini_oauth_access_token', 'openai_api_key'] });
+		expect(s.has('gemini_oauth_access_token')).toBe(true);
+		expect(s.has('gemini_api_key')).toBe(false); // ulad's list wins over the local table
+		expect(internalSecretNames({ internal_secret_names: [] }).size).toBe(0);
+	});
+
+	it('falls back to the local provider-key list for older ulad', () => {
 		expect([...BRAIN_KEY_NAMES].sort()).toEqual(['gemini_api_key', 'llm_api_key', 'openai_api_key', 'openrouter_api_key']);
-		expect(isBrainKey('wifi_psk')).toBe(false);
+		expect(internalSecretNames({})).toBe(BRAIN_KEY_NAMES);
+		expect(internalSecretNames(null)).toBe(BRAIN_KEY_NAMES);
+		expect(internalSecretNames(undefined).has('wifi_psk')).toBe(false);
 	});
 
 	it('groups bindings by secret and tolerates a missing array (older ulad)', () => {
@@ -89,5 +98,13 @@ describe('mock ulad bind/unbind (same contract as /api/secret/bind|unbind)', () 
 		await api.vault.bind(ok);
 		await api.vault.remove('wifi_psk');
 		expect((await bindings()).some((x) => x.name === 'wifi_psk')).toBe(false);
+	});
+
+	it('lists ulad\'s own secrets and refuses to bind them, as ulad a569c60 does', async () => {
+		const api = createMockApi();
+		const snap = await api.system.snapshot();
+		expect(snap.internal_secret_names).toEqual(['gemini_api_key', 'openai_oauth_refresh_token', 'openrouter_api_key']);
+		for (const n of snap.internal_secret_names ?? []) expect(snap.secret_names).toContain(n);
+		await expect(api.vault.bind({ ...ok, name: 'gemini_api_key' })).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/used by ulad itself/) });
 	});
 });

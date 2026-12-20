@@ -17,7 +17,7 @@
 	const reasonTone = $derived(REASON_TONE[req.reason as keyof typeof REASON_TONE] ?? 'neutral');
 	const helper = $derived(req.helper);
 	const report = $derived(req.report);
-	const note = $derived(rollbackNote(req.tool));
+	const note = $derived(rollbackNote(req.tool, req.command));
 
 	async function decide(allow: boolean) {
 		busy = allow ? 'allow' : 'deny';

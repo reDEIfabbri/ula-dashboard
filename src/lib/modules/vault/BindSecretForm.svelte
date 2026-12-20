@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { api, type SecretBinding } from '../../api/index.ts';
-	import { BIND_NAME_MAX, displayTarget, isBrainKey, normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
+	import { BIND_NAME_MAX, displayTarget, normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import { toasts } from '../../stores/toasts.svelte.ts';
 	import Button from '../../ui/Button.svelte';
 	import Field from '../../ui/Field.svelte';
 
-	/** `preset` pre-selects a secret (e.g. from an "unbound" row). */
-	let { names, preset = $bindable('') }: { names: string[]; preset?: string } = $props();
+	/** `preset` pre-selects a secret (e.g. from an "unbound" row); `internal` are ulad's own secrets. */
+	let { names, internal, preset = $bindable('') }: { names: string[]; internal: ReadonlySet<string>; preset?: string } = $props();
 
 	let name = $state('');
 	let target = $state('');
@@ -24,8 +24,8 @@
 		}
 	});
 
-	/** Brain keys are used by ulad itself; binding them would be meaningless. */
-	const eligible = $derived(names.filter((n) => n.length <= BIND_NAME_MAX && !isBrainKey(n)));
+	/** ulad's own secrets (LLM credentials) cannot be bound: ulad refuses them. */
+	const eligible = $derived(names.filter((n) => n.length <= BIND_NAME_MAX && !internal.has(n)));
 	const draft = $derived<SecretBinding>({ name, target: target.trim(), ssid, ...(domain.trim() ? { domain: domain.trim() } : {}) });
 	const errors = $derived(validateBinding(draft));
 	const valid = $derived(Object.keys(errors).length === 0);
