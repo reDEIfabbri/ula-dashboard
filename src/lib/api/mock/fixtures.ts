@@ -322,7 +322,7 @@ export const fixtureDlp: DlpStatus = {
 		{ id: 'L2', title: 'Kernel isolation', active: true, detail: 'UID ula cannot read vault, ulad memory, or ~/.ssh' },
 		{ id: 'L3', title: 'Aho-Corasick scrubber', active: true, detail: 'All tool output, logs, UI payloads scrubbed in ulad' },
 		{ id: 'L4', title: 'Blind injection', active: true, detail: 'ula-etc-patch writes secrets in-memory into 0600 files' },
-		{ id: 'L5', title: 'Egress lock', active: true, detail: 'nftables drops every protocol from UID ula (TCP, UDP, ICMP except TTL 1, raw IP)' }
+		{ id: 'L5', title: 'Egress lock', active: true, detail: 'nftables drops every protocol from UID ula (TCP, UDP, ICMP except TTL 1, raw IP); link-layer frames only ARP, LLDP and DHCPDISCOVER' }
 	]
 };
 
