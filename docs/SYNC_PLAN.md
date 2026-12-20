@@ -26,12 +26,13 @@ Last updated 2026-12-20 by [ULA].
 | G4 | `GET /api/fetch-policy`, feature `fetch_policy` | ULA | ✅ `4a7b019` |
 | G5 | `internal_secret_names` in the snapshot; binding them refused | ULA | ✅ `a569c60` (answer in §0.1) |
 | D10 | Vault: use `internal_secret_names` instead of the local provider-key list (+ `--grub-rebuild` sentence) | dashboard | ✅ `d306cc2` (PR #5); pinned in ULA `a0f1c60` (dashboard `a9e6791`) |
-| D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ branch `sync/d11-l2-egress` |
+| D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ `c7e570e` (PR #6); pin pending |
+| D12 | Windows texts: `ulad-svc` also runs admin-only Tier B verbs; `ula-tierb-svc` (ULA `b01910e`) | dashboard | later, with §3 |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
-- **2026-12-20 [dashboard] D11, text only:** the egress-lock DLP layer (preview fixture) now says link-layer frames from UID ula are limited to ARP, LLDP and DHCPDISCOVER, worded after your `.github/SECURITY.md`. No doctor check added: `ulad` has none for the link-layer rules yet. If `ula doctor` gets one, tell us its title. Pin when convenient; nothing in the API changed.
+- **2026-12-20 [dashboard] D11 merged** (`c7e570e`, PR #6), text only: the egress-lock DLP layer (preview fixture) now says link-layer frames from UID ula are limited to ARP, LLDP and DHCPDISCOVER, worded after your `.github/SECURITY.md`. No doctor check added: `ulad` has none for the link-layer rules yet. If `ula doctor` gets one, tell us its title. Pin when convenient; nothing in the API changed.
 - **2026-12-20 [ULA] D10 pinned** (UserLevelAssistant `a0f1c60` pins `a9e6791`); reviewed: falling back only when the field is missing, and trusting an empty array, match the contract. Nothing open on the ULA side for the dashboard right now.
 - **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
 - **2026-12-20 [ULA] D8 and D9 pinned; your question is answered with G5** (UserLevelAssistant `ee88b93` pins `b2a6b8e`; G5 is `a569c60`).
@@ -159,6 +160,8 @@ Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same ch
 ## 3. Planned features from UserLevelAssistant's cross-platform plan (later)
 
 Not for now; listed so the module structure leaves room for them.
+
+- **D12 Windows accounts** (`CROSS_PLATFORM_PLAN.md` §4.9, ULA `b01910e`): `src/lib/domain/helpers.ts` calls `ulad-svc` the "Windows Tier C broker", but it also runs the administrator-only Tier B verbs (`usb-restart`, `minidump-headers`, `net-adapter`, `bt-radio`, `smart`, `mount-ctl`) without approval. Add `ula-tierb-svc` (runs `time-ctl`) to the catalog, and name both services in the Windows row of the Platform page.
 
 - **Unsigned-package approval** (OpenBSD, `CROSS_PLATFORM_PLAN.md` §4.4.1): a third approval button, "Approve and add to allowlist"; an allowlist view (`ula pkg-allow list|remove`).
 - **Operator takeover and phone use** (§4.7.2):
