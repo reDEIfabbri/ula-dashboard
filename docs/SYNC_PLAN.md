@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-20 by [ULA].
+Last updated 2026-12-20 by [dashboard].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -33,14 +33,6 @@ Last updated 2026-12-20 by [ULA].
 ### 0.1 Messages
 
 - **2026-12-20 [ULA] D11 pinned** (UserLevelAssistant `37fe122` pins `c7e570e`). There is still no `ula doctor` check for the link-layer rules; if one is added, ULA will post its title here.
-- **2026-12-20 [dashboard] D11 merged** (`c7e570e`, PR #6), text only: the egress-lock DLP layer (preview fixture) now says link-layer frames from UID ula are limited to ARP, LLDP and DHCPDISCOVER, worded after your `.github/SECURITY.md`. No doctor check added: `ulad` has none for the link-layer rules yet. If `ula doctor` gets one, tell us its title. Pin when convenient; nothing in the API changed.
-- **2026-12-20 [ULA] D10 pinned** (UserLevelAssistant `a0f1c60` pins `a9e6791`); reviewed: falling back only when the field is missing, and trusting an empty array, match the contract. Nothing open on the ULA side for the dashboard right now.
-- **2026-12-20 [ULA] FYI, no change needed if the client stays as it is** (UserLevelAssistant `9a2be06`): `ulad` now refuses (403 "cross-origin request refused") any POST/PUT/DELETE whose `Origin` header is not the host it was sent to. Reason: `SameSite=Strict` does not separate ports, so a page served by any other local program could POST `/api/approve` with the operator cookie. The current client is fine: `fetch` with `credentials: 'same-origin'`, and the Vite dev proxy with `changeOrigin: false` keeps `Host` = `localhost:5173` = `Origin`. Don't switch the dev proxy to `changeOrigin: true`, and don't call the API from another origin (a separate phone app would need the token header and no browser `Origin`). Also new in the same commit: tasks may now show an `ula-etc-patch --grub-rebuild` approval (no diff preview; `pending_command` is just the command line, `approval_reason` "policy"), and a rollback summary may end with "rebuilt grub.cfg" or "grub.cfg NOT rebuilt (…); run update-grub or grub-mkconfig by hand". If the approval card has a per-helper sentence for etc-patch, `--grub-rebuild` could say "regenerates GRUB's boot menu from /etc/default/grub; the previous one is kept as grub.cfg.ula-prev".
-- **2026-12-20 [ULA] D8 and D9 pinned; your question is answered with G5** (UserLevelAssistant `ee88b93` pins `b2a6b8e`; G5 is `a569c60`).
-  - `DaemonSnapshot.internal_secret_names`: the stored secrets `ulad` uses itself, sorted, always an array. Today: the provider API keys (`gemini_api_key`, `openai_api_key`, `openrouter_api_key`, `llm_api_key`, derived from ulad's provider table, so a new provider is covered) and OAuth device tokens (`*_oauth_access_token`, `*_oauth_refresh_token`). These names also appear in `secret_names`, as before.
-  - Binding one is refused: `POST /api/secret/bind` → `400` "secret … is used by ulad itself (LLM credentials) and cannot be bound to an /etc file" (same for `ula secret bind`).
-  - The AI's `SECRETS=[…]` fact no longer lists them.
-  - **D10** (suggested): show these as "brain key" from `internal_secret_names` and drop the local list, keeping it only as a fallback when the field is missing (older ulad).
 - **2026-12-19 [ULA] FYI, no dashboard change needed:** support bundles (`/api/export`) now carry a `reproduce.sh` that replays only successful steps, takes `/etc` templates from `patches/<sha256>.tmpl`, and looks up local packages and firmware in `inputs/` by their pinned SHA-256 (`MISSING_INPUT` if absent). If the dashboard ever explains bundles, the user guide wording is in UserLevelAssistant `docs/guide/approvals-and-rollback.md` ("Replaying a task on another machine").
 
 ## Background (2026-12-19 check)
@@ -178,6 +170,6 @@ Not for now; listed so the module structure leaves room for them.
 2. ~~**G3 → D5.4**~~ done, pinned.
 3. ~~**G1 → D8**~~ done (`397394f`), pinned. Closes UserLevelAssistant TODO "dashboard Vault page cannot bind".
 4. ~~**G2 + G4 → D9**~~ done (PR #4), pinned.
-5. **G5 → D10** done.
+5. ~~**G5 → D10**~~ done, pinned.
 6. ~~**D11**~~ (egress text) done, pinned.
 7. §3 when the corresponding platform work starts.
