@@ -48,6 +48,17 @@ export function createMockApi(): UlaApi {
 		}
 	}, 4000);
 
+	const snapshot = (): DaemonSnapshot => ({
+		tasks,
+		facts: fx.fixtureFacts,
+		secret_names: [...secrets].sort(),
+		secret_bindings: bindings,
+		internal_secret_names: [...secrets].filter(isInternalSecret).sort(),
+		prefs,
+		brain: { ...brain, api_key: undefined },
+		active_viewers: 1
+	});
+
 	const find = (id: string) => {
 		const t = tasks.find((x) => x.id === id);
 		if (!t) throw new ApiError(404, `task ${id} not found`);
@@ -58,18 +69,29 @@ export function createMockApi(): UlaApi {
 		kind: 'mock',
 		system: {
 			capabilities: () => delay({ version: 'mock-0.1', platform: 'linux', features: ALL_FEATURES }, 50),
-			snapshot: () =>
-				delay<DaemonSnapshot>({
-					tasks,
-					facts: fx.fixtureFacts,
-					secret_names: [...secrets].sort(),
-					secret_bindings: bindings,
-					internal_secret_names: [...secrets].filter(isInternalSecret).sort(),
-					prefs,
-					brain: { ...brain, api_key: undefined },
-					active_viewers: 1
-				}, 80),
-			subscribe: () => () => {}
+			snapshot: () => delay(snapshot(), 80),
+			// As ulad's /api/events (internal/webui/events.go, checked at 4f15c1d): a snapshot on
+			// connect, then one whenever it changes (checked every second). Changes the mock makes
+			// on its own, like running tasks advancing, stand in for tasks driven from the `ula` CLI.
+			subscribe(onEvent, _onError, onOpen) {
+				let last = '';
+				const send = () => {
+					const s = snapshot();
+					const json = JSON.stringify(s);
+					if (json === last) return;
+					last = json;
+					onEvent({ type: 'snapshot', data: structuredClone(s) });
+				};
+				const open = setTimeout(() => {
+					onOpen?.();
+					send();
+				}, 50);
+				const tick = setInterval(send, 1000);
+				return () => {
+					clearTimeout(open);
+					clearInterval(tick);
+				};
+			}
 		},
 		auth: {
 			status: () => delay({ auth_required: true, authenticated: authed }, 40),
