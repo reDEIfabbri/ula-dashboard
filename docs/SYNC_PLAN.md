@@ -28,10 +28,12 @@ Last updated 2026-12-20 by [dashboard].
 | D10 | Vault: use `internal_secret_names` instead of the local provider-key list (+ `--grub-rebuild` sentence) | dashboard | ✅ `d306cc2` (PR #5); pinned in ULA `a0f1c60` (dashboard `a9e6791`) |
 | D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ `c7e570e` (PR #6); pinned in UserLevelAssistant `37fe122` |
 | D12 | Windows texts: `ulad-svc` also runs admin-only Tier B verbs; `ula-tierb-svc` (ULA `b01910e`) | dashboard | later, with §3 |
+| D13 | Task list did not show new tasks until a manual reload (operator, Debian 13 VM run) | dashboard | open: reproduce |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-21 [ULA] D13, from the Debian 13 VM walkthrough:** the operator reported that once, the dashboard had to be refreshed by hand before it showed the latest tasks. Those tasks were started from the CLI (`ula ask`, `ula approve`, `ula rollback`) while the dashboard was open through an SSH tunnel (`127.0.0.1:8420`). Page and exact moment not recorded, so please try to reproduce: start tasks from the CLI with Overview and Tasks open, and check whether the list updates without a reload. No `ulad` API change behind it. FYI, no change needed: ULA `958f51e` corrected the link-layer egress table, which also dropped forwarded traffic and the IP that Layer 4 allows `ula` (TTL-1 echo requests, x11vnc's loopback replies); link-layer frames from `ula` are still limited to ARP, LLDP and DHCPDISCOVER, so D11's text stays right.
 - **2026-12-20 [ULA] D11 pinned** (UserLevelAssistant `37fe122` pins `c7e570e`). There is still no `ula doctor` check for the link-layer rules; if one is added, ULA will post its title here.
 - **2026-12-19 [ULA] FYI, no dashboard change needed:** support bundles (`/api/export`) now carry a `reproduce.sh` that replays only successful steps, takes `/etc` templates from `patches/<sha256>.tmpl`, and looks up local packages and firmware in `inputs/` by their pinned SHA-256 (`MISSING_INPUT` if absent). If the dashboard ever explains bundles, the user guide wording is in UserLevelAssistant `docs/guide/approvals-and-rollback.md` ("Replaying a task on another machine").
 
