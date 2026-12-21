@@ -55,7 +55,7 @@ src/
     │   ├── http.ts         real ulad implementation
     │   └── mock/           in-browser fake daemon + fixtures from the user stories
     ├── domain/             spec knowledge: helper catalog, task states, providers, roadmap
-    ├── stores/             Svelte 5 rune stores: daemon (poll→SSE), theme, toasts
+    ├── stores/             Svelte 5 rune stores: daemon (SSE with poll fallback), theme, toasts
     ├── modules/            one folder per feature + registry.ts + FeatureGate.svelte
     ├── shell/              sidebar (generated from registry), topbar, login gate
     ├── ui/                 token-driven component kit

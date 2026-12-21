@@ -51,6 +51,6 @@ Unknown routes on a Milestone-1 ulad fall through to `handleIndex` → 404, and 
 ### Notes for the Go side
 
 - **Capabilities** (`internal/webui/capabilities.go`): add a module's `FeatureId` there in the same change that adds its route.
-- **SSE** (`internal/webui/events.go`) currently sends full snapshots only (on connect and whenever the snapshot changes); `task`/`audit`/`quota` deltas are future work. The client falls back to polling on any error.
+- **SSE** (`internal/webui/events.go`) currently sends full snapshots only (on connect and whenever the snapshot changes); `task`/`audit`/`quota` deltas are future work. The client falls back to polling on any error, and on a stream that has not opened after 5 s. While the stream is open it still fetches `/api/tasks` every 30 s, because `: keep-alive` comments are invisible to page code and a stalled connection would otherwise go unnoticed.
 - **Doctor / helpers / platform** are read-only. They don't need operator auth, but they must still go through `writeScrubbedJSON`.
 - **etc diff** must use `ula-etc-snapshot`'s sanitized history (secrets already masked), never raw `/etc`.

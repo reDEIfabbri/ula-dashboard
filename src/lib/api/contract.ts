@@ -37,8 +37,12 @@ export interface UlaApi {
 	system: {
 		capabilities(): Promise<Capabilities>;
 		snapshot(): Promise<DaemonSnapshot>;
-		/** (proposed) Server-sent events; returns an unsubscribe fn. */
-		subscribe(onEvent: (e: DaemonEvent) => void, onError: (err: unknown) => void): () => void;
+		/**
+		 * GET /api/events (feature `events_sse`). `onOpen` runs once the stream is
+		 * connected; `onError` on any failure, after which the caller closes it.
+		 * Returns an unsubscribe fn.
+		 */
+		subscribe(onEvent: (e: DaemonEvent) => void, onError: (err: unknown) => void, onOpen?: () => void): () => void;
 	};
 
 	auth: {
