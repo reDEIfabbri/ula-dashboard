@@ -19,7 +19,7 @@
 	}
 </script>
 
-<div class="viewport" style:height>
+<div class="viewport" data-theme="dark" style:height>
 	{#if mode !== 'nosignal'}
 		<img {src} alt={label} onload={() => (mode = 'live')} onerror={() => (mode = 'nosignal')} class:hidden={mode !== 'live'} />
 	{/if}
@@ -45,17 +45,17 @@
 </div>
 
 <style>
-	/* Always a dark "monitor", in both themes: it frames a video feed. */
+	/* Always a dark "monitor": data-theme="dark" on the element pins the tokens in both themes. */
 	.viewport {
 		position: relative;
 		aspect-ratio: 16 / 9;
 		width: 100%;
 		overflow: hidden;
 		background:
-			repeating-linear-gradient(0deg, transparent 0 3px, rgb(255 255 255 / 0.02) 3px 4px),
-			radial-gradient(ellipse at center, #1a1410, #060504);
-		border: 1px solid #3a342e;
-		color: #d2c8bd;
+			repeating-linear-gradient(0deg, transparent 0 3px, var(--scanline) 3px 4px),
+			radial-gradient(ellipse at center, var(--bg-surface), var(--bg-sunken));
+		border: 1px solid var(--border);
+		color: var(--fg-muted);
 	}
 	img {
 		width: 100%;
@@ -79,10 +79,10 @@
 		font: var(--text-caption);
 	}
 	.overlay :global(svg) {
-		color: #ff8f4d;
+		color: var(--accent-text);
 	}
 	.nosignal strong {
-		color: #f3eee8;
+		color: var(--fg);
 		font: var(--text-heading);
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
@@ -91,7 +91,7 @@
 		max-width: 46ch;
 	}
 	.nosignal code {
-		color: #f3eee8;
+		color: var(--fg);
 	}
 	button {
 		display: inline-flex;
@@ -100,9 +100,9 @@
 		margin-top: var(--space-2);
 		min-height: 32px;
 		padding: 0 var(--space-3);
-		border: 1px solid #7a6e62;
-		background: #1f1c19;
-		color: #f3eee8;
+		border: 1px solid var(--border-strong);
+		background: var(--bg-raised);
+		color: var(--fg);
 		font: var(--text-label);
 		font-size: 12px;
 		text-transform: uppercase;
@@ -110,10 +110,10 @@
 		cursor: pointer;
 	}
 	button:hover {
-		border-color: #ff8f4d;
+		border-color: var(--accent-text);
 	}
 	button:focus-visible {
-		outline-color: #ffd23f;
+		outline-color: var(--focus);
 	}
 	.live {
 		position: absolute;
@@ -123,9 +123,9 @@
 		align-items: center;
 		gap: 6px;
 		padding: 3px 8px;
-		background: rgb(0 0 0 / 0.7);
-		border: 1px solid rgb(255 112 112 / 0.5);
-		color: #fff;
+		background: var(--scrim);
+		border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+		color: var(--fg);
 		font: var(--text-badge);
 		font-size: 10.5px;
 		letter-spacing: 0.08em;
@@ -134,14 +134,14 @@
 		width: 6px;
 		height: 6px;
 		border-radius: 50%;
-		background: #ff7070;
+		background: var(--danger);
 		animation: blink 1.2s infinite;
 	}
 	.bracket {
 		position: absolute;
 		width: 18px;
 		height: 18px;
-		border-color: #ff6b1a;
+		border-color: var(--accent);
 		border-style: solid;
 		pointer-events: none;
 	}

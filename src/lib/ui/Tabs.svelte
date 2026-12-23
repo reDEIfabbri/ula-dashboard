@@ -65,7 +65,6 @@
 		background: none;
 		border: 0;
 		border-bottom: 3px solid transparent;
-		margin-bottom: -1px;
 		color: var(--fg-muted);
 		font: var(--text-label);
 		font-size: 12px;
