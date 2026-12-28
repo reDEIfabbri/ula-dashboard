@@ -237,7 +237,7 @@
 	.count.warn {
 		border-color: transparent;
 		background: var(--ula-warning);
-		color: #1a1200;
+		color: var(--fg-on-warning);
 	}
 	.planned {
 		font: var(--text-badge);

@@ -12,7 +12,7 @@
  * Layer 3 — semantic aliases (--bg-*, --fg-*, --accent…) consumed by components.
  *
  * Contrast (WCAG 2.2): every *-text token and --fg* is ≥ 4.5:1 on canvas, surface, raised,
- * hover and sunken in its mode; --border-strong and --focus are ≥ 3:1 (1.4.11 / 2.4.7).
+ * hover and sunken in its mode, with or without its own *-soft tint between; --border-strong and --focus are ≥ 3:1 (1.4.11 / 2.4.7).
  */
 :root {
 	/* ---------- primitives: gunmetal (dark) ---------- */
@@ -45,16 +45,16 @@
 	--p-argent-300: #ff8f4d; /* text on dark */
 	--p-argent-500: #ff6b1a; /* fill on dark (with dark text, 6.9:1) */
 	--p-argent-700: #c2410c; /* fill on light (with white text, 5.2:1) */
-	--p-argent-800: #a83806; /* text on light */
+	--p-argent-800: #9c3405; /* text on light; ≥ 4.5:1 on its own soft tint too */
 	--p-hud-300: #5fe39a;
 	--p-hud-500: #2fbf6f;
-	--p-hud-800: #146c35;
+	--p-hud-800: #126631;
 	--p-hazard-300: #ffd24d;
 	--p-hazard-400: #ffc61a;
 	--p-hazard-800: #8a4a00;
 	--p-blood-300: #ff7070;
 	--p-blood-500: #e5292b;
-	--p-blood-800: #b4191b;
+	--p-blood-800: #ab1618;
 	--p-praetor-300: #5ad8ec; /* cyan HUD — vault handles, quota, previews */
 	--p-praetor-500: #19b4cc;
 	--p-praetor-800: #0b6378;
@@ -225,6 +225,9 @@
 	--tier-b-soft: var(--accent-soft);
 	--tier-c: var(--warning-text);
 	--tier-c-soft: var(--warning-soft);
+
+	/* text on a solid --ula-warning fill (same yellow in both modes, 11.8:1) */
+	--fg-on-warning: #1a1200;
 
 	/* hazard stripe (decorative) */
 	--hazard: repeating-linear-gradient(
