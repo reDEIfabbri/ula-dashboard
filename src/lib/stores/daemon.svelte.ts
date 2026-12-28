@@ -1,12 +1,12 @@
 import { api, UnauthorizedError, type Capabilities, type DaemonSnapshot, type FeatureId } from '../api/index.ts';
+import { LiveSync, wakeOn } from '../domain/live-sync.ts';
 
 export type Connection = 'connecting' | 'online' | 'offline' | 'unauthorized';
 
-const POLL_MS = 2500;
-
 /**
- * Single source of truth for daemon state. Polls GET /api/tasks today; switches
- * to SSE automatically once ulad advertises `events_sse`.
+ * Single source of truth for daemon state. Uses ulad's event stream when it
+ * advertises `events_sse` and polls GET /api/tasks otherwise; see LiveSync for
+ * the fallbacks that keep a silent stream from freezing the page.
  */
 class DaemonStore {
 	snapshot = $state<DaemonSnapshot | null>(null);
@@ -21,8 +21,8 @@ class DaemonStore {
 	running = $derived(this.tasks.filter((t) => t.state === 'running' || t.state === 'queued'));
 	paused = $derived(this.tasks.filter((t) => t.state === 'paused_quota'));
 
-	#timer: ReturnType<typeof setInterval> | undefined;
-	#unsubscribe: (() => void) | undefined;
+	#sync: LiveSync | undefined;
+	#unwake: (() => void) | undefined;
 	#started = false;
 
 	has(feature: FeatureId): boolean {
@@ -42,35 +42,25 @@ class DaemonStore {
 			await this.#connect();
 		} catch (err) {
 			this.#fail(err);
-			this.#schedule();
+			if (this.connection === 'offline') this.#startSync(false);
 		}
 	}
 
 	async #connect() {
 		this.capabilities = await api.system.capabilities();
 		await this.refresh();
-		if (this.has('events_sse')) {
-			this.#unsubscribe = api.system.subscribe(
-				(e) => {
-					if (e.type === 'snapshot') this.#apply(e.data);
-					else void this.refresh();
-				},
-				() => this.#fallbackToPolling()
-			);
-		} else {
-			this.#schedule();
-		}
+		this.#startSync(this.has('events_sse'));
 	}
 
-	#fallbackToPolling() {
-		this.#unsubscribe?.();
-		this.#unsubscribe = undefined;
-		this.#schedule();
-	}
-
-	#schedule() {
-		clearInterval(this.#timer);
-		this.#timer = setInterval(() => void this.refresh(), POLL_MS);
+	#startSync(stream: boolean) {
+		this.stop();
+		this.#sync = new LiveSync({
+			refresh: () => this.refresh(),
+			apply: (s) => this.#apply(s),
+			subscribe: stream ? (onEvent, onError, onOpen) => api.system.subscribe(onEvent, onError, onOpen) : undefined
+		});
+		this.#sync.start();
+		if (typeof window !== 'undefined') this.#unwake = wakeOn(window, document, () => this.#sync?.wake());
 	}
 
 	#apply(s: DaemonSnapshot) {
@@ -115,8 +105,10 @@ class DaemonStore {
 	}
 
 	stop() {
-		clearInterval(this.#timer);
-		this.#unsubscribe?.();
+		this.#sync?.stop();
+		this.#sync = undefined;
+		this.#unwake?.();
+		this.#unwake = undefined;
 	}
 }
 

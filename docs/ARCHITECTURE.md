@@ -12,8 +12,8 @@
 
 ```text
             ┌───────────── daemon store (stores/daemon.svelte.ts) ──────────────┐
-ulad ──GET /api/tasks every 2.5 s──▶ snapshot (tasks, facts, prefs, brain…)     │
-     ──SSE /api/events (when `events_sse` is advertised) ─▶ same snapshot        │
+ulad ──SSE /api/events (when `events_sse` is advertised) ─▶ snapshot (tasks,    │
+     ──GET /api/tasks every 30 s with it, every 2.5 s without ─▶ facts, prefs…) │
             └─────── derived: pendingApprovals, running, paused ───────────────┘
                                    │
           modules read the snapshot; detail views call api.<slice>.* on demand
@@ -21,6 +21,7 @@ ulad ──GET /api/tasks every 2.5 s──▶ snapshot (tasks, facts, prefs, br
          mutations → api.<slice>.* → toasts.run() → daemon.refresh()
 ```
 
+- `domain/live-sync.ts` decides between stream and polling. `ulad` only sends a snapshot when something changes, so a silent stream can't be told apart from an idle daemon. That's why the page keeps a 30 s poll while streaming, drops a stream that hasn't opened after 5 s, polls every 2.5 s after any stream error, and refreshes at once when the tab is shown, the window gets focus, the network comes back or the page is restored (D13).
 - `401` anywhere → `UnauthorizedError` → the shell swaps to `LoginGate`.
 - A proposed endpoint that returns `404/405/501` → `NotAvailableError`.
 

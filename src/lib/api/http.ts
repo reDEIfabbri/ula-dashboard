@@ -64,8 +64,9 @@ export function createHttpApi(): UlaApi {
 				}
 			},
 			snapshot: () => request('/api/tasks'),
-			subscribe(onEvent, onError) {
+			subscribe(onEvent, onError, onOpen) {
 				const es = new EventSource('/api/events', { withCredentials: true });
+				es.onopen = () => onOpen?.();
 				es.onmessage = (m) => {
 					try {
 						onEvent(JSON.parse(m.data) as DaemonEvent);
