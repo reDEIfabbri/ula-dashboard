@@ -23,4 +23,9 @@ describe('helper catalog', () => {
 		expect(new Set(HELPERS.map((h) => h.name)).size).toBe(HELPERS.length);
 		expect(helperByName('ula-tierc-broker')?.tier).toBe('core');
 	});
+
+	it('does not claim replay for changes ulad leaves out of reproduce.sh (isReplayableEntry)', () => {
+		const replayed = HELPERS.filter((x) => x.mutating).map((x) => x.name);
+		for (const name of ['ula-usb-ctl', 'ula-power-thermal', 'ula-fsck']) expect(replayed).not.toContain(name);
+	});
 });

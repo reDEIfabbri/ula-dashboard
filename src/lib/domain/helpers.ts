@@ -79,9 +79,9 @@ export const HELPERS: HelperSpec[] = [
 	h('ula-journal', 'B', 'B2', 'Filtered system journal reader', 'setgid systemd-journal', 'implemented', 'poc'),
 	h('ula-dmi-acpi', 'B', 'B3', 'SMBIOS/DMI, ACPI tables & GPE storm inspector', 'cap_dac_read_search (only while copying the tables)', 'implemented', 'm3'),
 	h('ula-pci-diag', 'B', 'B3', 'PCIe extended config space inspector', 'cap_sys_admin (only around open)', 'implemented', 'poc'),
-	h('ula-usb-ctl', 'B', 'B3', 'USB reset, autosuspend & driver rebind', 'cap_dac_override', 'planned', 'm3', true),
+	h('ula-usb-ctl', 'B', 'B3', 'USB reset, autosuspend & driver rebind', 'cap_dac_override (only while opening the files of one action)', 'implemented', 'm3'),
 	h('ula-gpu-diag', 'B', 'B3', 'DRM/KMS debugfs & connector EDID inspector', 'cap_dac_read_search', 'planned', 'm3'),
-	h('ula-power-thermal', 'B', 'B3', 'Temperatures, throttling & battery; governor, turbo & ASPM until reboot', 'cap_dac_override (only while opening one setting)', 'implemented', 'm3', true),
+	h('ula-power-thermal', 'B', 'B3', 'Temperatures, throttling & battery; governor, turbo & ASPM until reboot', 'cap_dac_override (only while opening one setting)', 'implemented', 'm3'),
 	h('ula-net-ctl', 'B', 'B4', 'Link, Wi-Fi scan, ethtool & net sysctl controller', 'cap_net_admin', 'implemented', 'poc', true),
 	h('ula-net-diag', 'B', 'B4', 'ICMP, ARP, PMTUD, DHCP dry-run & LLDP', 'cap_net_raw, cap_net_bind_service', 'implemented', 'poc'),
 	h('ula-sock-diag', 'B', 'B4', 'Socket-to-PID / unit ownership inspector', 'cap_sys_ptrace, cap_dac_read_search', 'implemented', 'poc'),
@@ -101,7 +101,7 @@ export const HELPERS: HelperSpec[] = [
 	h('ula-pkg-local', 'C', 'C', 'Inspected, SHA-256-pinned local package install', BROKER, 'implemented', 'm2', true, true),
 	h('ula-fw-install', 'C', 'C', 'Firmware install into updates/ with provenance & rollback', BROKER, 'implemented', 'm2', true, true),
 	h('ula-cert-op', 'C', 'C', 'Root-side TLS/SSH/WireGuard keys, public material only', BROKER, 'implemented', 'm2', true),
-	h('ula-fsck', 'C', 'C', 'Check and repair ext, XFS & FAT with the confined stock tool', BROKER, 'implemented', 'm3', true, 'repair'),
+	h('ula-fsck', 'C', 'C', 'Check and repair ext, XFS & FAT with the confined stock tool', BROKER, 'implemented', 'm3', false, 'repair'),
 	specIn(h('ula-kmod', 'C', 'C', 'Kernel module loader & parameter tester', 'root via ula-tierc-broker', 'planned', 'm3', true, true), '02_tier_b'),
 	specIn(h('ula-mount-ctl', 'C', 'C', 'Scoped read-only diagnostic mount controller', 'root via ula-tierc-broker', 'planned', 'm3'), '02_tier_b')
 ];
