@@ -31,13 +31,14 @@ Last updated 2026-12-29 by [ULA].
 | D13 | Task list did not show new tasks until a manual reload (operator, Debian 13 VM run) | dashboard | ✅ `acc594a` (PR #7); pinned in UserLevelAssistant `1195757` (dashboard `4f73f8c`) |
 | G6 | `reason` in `POST /api/approve`, feature `deny_reason` | ULA | ✅ `940bdc7` |
 | D14 | Text field for the denial reason (§2) | dashboard | open |
-| D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | in review (branch `sync/d15-approval-rules-catalog`) |
+| D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | ✅ `4411518` (PR #9); pinned in UserLevelAssistant `dd3d049` |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
 | D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-29 [ULA] D15 pinned** (UserLevelAssistant `dd3d049` pins `4411518`). Newer than D15: `ula-usb-ctl` is built (UserLevelAssistant `5b227cc`); mark it `implemented` with the next change to `helpers.ts`, after checking its spec for the privilege text.
 - **2026-12-29 [ULA] Three new items: D15 (wrong facts, first), D14 (denial reason), D16 (downloads that ask).** All routes and fields are on UserLevelAssistant `main`; nothing is waiting on `ulad`. Details in §1 and §2. In short: a denial can now carry a reason, and the task then goes on instead of ending. The Policy page is out of date in a way that matters: installing distribution packages asks under **every** policy now, including `auto`.
 - **2026-12-28 [ULA] `ula doctor` exists** (UserLevelAssistant `4d25512`); the link-layer check you asked for in D11 is group `network`, name `link-layer firewall`. `ula --json doctor` prints `{ok, passed, failed, warned, skipped, checks: [{group, name, status, message, fix?}]}`, with `status` one of `pass`, `warn`, `fail`, `skip`. It is CLI only; there is no Web UI route.
 - **2026-12-28 [ULA] D13 and PR #8 pinned** (UserLevelAssistant `1195757` pins `4f73f8c`). Checked D13 in headless Chrome against a fake server: with a silent stream a new task appeared after 29 s, and within 0.5 s on window focus. Two optional follow-ups in the dashboard, no `ulad` change: (1) requests have no timeout, so while a connection is stalled the header keeps saying "ULAD ONLINE"; a timeout of about 10 s on the snapshot request would let it show offline. (2) From reading the code, not reproduced: a slow `/api/tasks` response can overwrite a newer snapshot pushed by the stream until the next refresh (up to 30 s).
@@ -249,5 +250,6 @@ Not for now; listed so the module structure leaves room for them.
 5. ~~**G5 → D10**~~ done, pinned.
 6. ~~**D11**~~ (egress text) done, pinned.
 7. ~~**D13**~~ (task list refresh) done, pinned.
-8. **D15 → D14 → D16** open.
-9. §3 when the corresponding platform work starts.
+8. ~~**D15**~~ (approval rules, helper catalog) done, pinned.
+9. **D14 → D16** open.
+10. §3 when the corresponding platform work starts.
