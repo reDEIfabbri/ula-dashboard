@@ -14,7 +14,7 @@ import type {
 	TaskSnapshot
 } from '../types.ts';
 import { HELPERS } from '../../domain/helpers.ts';
-import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
@@ -62,15 +62,15 @@ export const fixtureTasks: TaskSnapshot[] = [
 	},
 	{
 		id: 'task-0007',
-		goal: 'Install pipewire-jack and realtime-privileges, then tune qjackctl on :99',
+		goal: 'Install pipewire-jack and qjackctl, then tune qjackctl on :99',
 		state: 'awaiting_approval',
 		backend: 'cli_bridge',
 		step: 6,
 		last_tool: 'ula-pkg-install',
 		pending_approval: true,
-		pending_command: 'ula-pkg-install --dry-run-checked pipewire-jack realtime-privileges',
+		pending_command: PKG_INSTALL_PENDING,
 		pending_tool: 'ula-pkg-install',
-		approval_reason: 'policy',
+		approval_reason: 'always',
 		artifact_dir: '/var/lib/ula/tasks/task-0007'
 	},
 	{

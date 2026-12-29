@@ -1,7 +1,7 @@
 /**
  * Sample `pending_command` values in the shape ulad sends (cmd/ulad/main.go, approval_requested):
- * `"<command line>\n\n<inspect report>"` for ula-pkg-local / ula-fw-install, a bare command otherwise.
- * Report lines follow helpers/tier_c/ula-pkg-local.c and ula-fw-install.c. Illustrative data only.
+ * `"<command line>\n\n<report>"` where ulad looks at the step first, a bare command otherwise.
+ * Report lines follow the helpers in helpers/tier_c/. Illustrative data only.
  */
 
 const SHA_PKG = '9f2c4e71a0b35d8e6c1f47a2b9d03e85f6a1c27d4b8e90f3a56c1d27e48b9f01';
@@ -95,3 +95,22 @@ export const ETC_PATCH_DIFF_PENDING = [
 
 /** A bare command line, as older ulad builds sent for ula-etc-patch: no report. */
 export const ETC_PATCH_PENDING = 'ula-etc-patch /etc/NetworkManager/system-connections/MyWorkshopNet.nmconnection --set wifi-security.psk={{ULA_SECRET:wifi_psk}}';
+
+/** ula-pkg-install install with ulad's own check (ulad ≥ 940bdc7). Format from helpers/tier_c/ula-pkg-install.c. */
+export const PKG_INSTALL_PENDING = [
+	'ula-pkg-install install -- pipewire-jack qjackctl',
+	'',
+	'PKG_CHECK manager=apt package=pipewire-jack version=1.4.2-1 installed=no',
+	'PKG_CHECK manager=apt package=qjackctl version=1.0.4-1 installed=no',
+	'PKG_PLAN new=3 upgraded=0 removed=0 download=1.9MiB disk=6.8MiB free=11874MiB signed=yes index_age_days=21',
+	'PKG_ALL libjack-jackd2-0=1.9.22~dfsg-4 pipewire-jack=1.4.2-1 qjackctl=1.0.4-1',
+	'WARN the package index is 21 days old'
+].join('\n');
+
+/** ula-fsck repair with the plan from ulad's dry run (ulad ≥ bdf6667). Format from helpers/tier_c/ula-fsck.c. */
+export const FSCK_REPAIR_PENDING = [
+	'ula-fsck repair --uuid 7e8ae8c5-1e47-41bb-9d37-5baf2e5cd62d /dev/sdb1',
+	'',
+	'REPAIR_PLAN dev=/dev/sdb1 type=xfs uuid=7e8ae8c5-1e47-41bb-9d37-5baf2e5cd62d size_mib=476940 disk_health=PASSED tool=/usr/sbin/xfs_repair',
+	'UNDO none: too large to copy first. What the repair changes cannot be taken back'
+].join('\n');

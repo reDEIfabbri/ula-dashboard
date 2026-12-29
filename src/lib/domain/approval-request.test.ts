@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FSCK_REPAIR_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
 import { parseApprovalRequest as parseFull, reasonLabel, rollbackNote } from './approval-request.ts';
 
 /** As an older ulad sends it: pending_command only. */
@@ -72,6 +72,30 @@ describe('pending_tool and approval_reason', () => {
 		expect(reasonLabel('future_reason')?.text).toBe('Reason: future_reason');
 		expect(reasonLabel(undefined)).toBeUndefined();
 		expect(reasonLabel('')).toBeUndefined();
+	});
+});
+
+describe('package check and repair plan', () => {
+	const warned = (r: ReturnType<typeof parseFull>) => r.report!.facts.filter((f) => f.warn).map((f) => f.tag);
+
+	it('reads the ula-pkg-install check', () => {
+		const r = parseFull({ pending_command: PKG_INSTALL_PENDING, pending_tool: 'ula-pkg-install', approval_reason: 'always' });
+		expect(r).toMatchObject({ command: 'ula-pkg-install install -- pipewire-jack qjackctl', reason: 'always', reasonFromUlad: true });
+		expect(r.report!.kind).toBe('inspect');
+		expect(r.report!.facts.map((f) => f.tag)).toEqual(['PKG_CHECK', 'PKG_CHECK', 'PKG_PLAN', 'PKG_ALL', 'WARN']);
+		expect(warned(r)).toEqual(['WARN']);
+		expect(r.report!.lines.filter((l) => l.tone === 'warning').map((l) => l.tag)).toEqual(['WARN']);
+	});
+
+	it('warns when a ula-fsck repair cannot be undone', () => {
+		const r = parseFull({ pending_command: FSCK_REPAIR_PENDING, pending_tool: 'ula-fsck', approval_reason: 'always' });
+		expect(r.helper?.tier).toBe('C');
+		expect(r.report!.facts.map((f) => f.tag)).toEqual(['REPAIR_PLAN', 'UNDO']);
+		expect(warned(r)).toEqual(['UNDO']);
+		const undoable = parseFull({ pending_command: FSCK_REPAIR_PENDING.replace(/UNDO none.*/, 'UNDO file with every overwritten block in /var/lib/ula-fsck (free_mib=16201)') });
+		expect(warned(undoable)).toEqual([]);
+		expect(rollbackNote('ula-fsck')).toMatch(/does not undo a repair/);
+		expect(rollbackNote('ula-fsck')).not.toMatch(/snapshot/);
 	});
 });
 

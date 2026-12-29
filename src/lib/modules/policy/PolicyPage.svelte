@@ -12,9 +12,9 @@
 	import FetchPolicyView from './FetchPolicyView.svelte';
 
 	const POLICIES: { id: ApprovalPolicy; title: string; body: string; risk: string }[] = [
-		{ id: 'tier_c_all', title: 'Approve every root change', body: 'Pause before /etc patches, package installs and certificate operations.', risk: 'Default · safest' },
-		{ id: 'tier_c_pkg', title: 'Approve package installs', body: 'Pause before repository package installs. /etc patches and certificate operations run without asking, with snapshots for rollback.', risk: 'Fewer pauses' },
-		{ id: 'auto', title: 'Only what always asks', body: 'No extra pauses. Every change is still snapshotted and can be rolled back.', risk: 'Unattended' }
+		{ id: 'tier_c_all', title: 'Approve every root change', body: 'Also pause before /etc patches, certificate and key operations, and refreshing the package index.', risk: 'Default · safest' },
+		{ id: 'tier_c_pkg', title: 'Approve package changes', body: 'Also pause before refreshing the package index. /etc patches and certificate operations run without asking; /etc is snapshotted before a patch, for rollback.', risk: 'Fewer pauses' },
+		{ id: 'auto', title: 'Only what always asks', body: 'No extra pauses: /etc patches and certificate operations run without asking. /etc is snapshotted before a patch, for rollback.', risk: 'Unattended' }
 	];
 
 	const prefs = $derived(daemon.snapshot?.prefs ?? {});
@@ -59,8 +59,8 @@
 		<p class="always">
 			Under every policy, including <code>auto</code>, ulad always asks before
 			{#each ALWAYS_APPROVE as tool, i (tool)}{i ? (i === ALWAYS_APPROVE.length - 1 ? ' and ' : ', ') : ''}<code>{tool}</code>{/each}:
-			local packages, firmware and kernel modules run third-party code as root or in the kernel.
-			Inspecting a file (<code>inspect</code>) and reading public keys (<code>ula-cert-op pubinfo</code>) never ask.
+			these install software or firmware, load kernel code, or can destroy data.
+			Looking never asks: <code>check</code>, <code>inspect</code>, <code>--dry-run</code> and reading public keys (<code>ula-cert-op pubinfo</code>).
 		</p>
 		{#if resolved.unrecognized !== undefined}
 			<p class="unknown" role="status">
