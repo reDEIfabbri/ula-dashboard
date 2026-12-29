@@ -30,7 +30,7 @@ Last updated 2026-12-29 by [ULA].
 | D12 | Windows texts: `ulad-svc` also runs admin-only Tier B verbs; `ula-tierb-svc` (ULA `b01910e`) | dashboard | later, with §3 |
 | D13 | Task list did not show new tasks until a manual reload (operator, Debian 13 VM run) | dashboard | ✅ `acc594a` (PR #7); pinned in UserLevelAssistant `1195757` (dashboard `4f73f8c`) |
 | G6 | `reason` in `POST /api/approve`, feature `deny_reason` | ULA | ✅ `940bdc7` |
-| D14 | Text field for the denial reason (§2) | dashboard | in review (branch `sync/d14-deny-reason`) |
+| D14 | Text field for the denial reason (§2) | dashboard | ✅ `8a32bd4` (PR #10); pinned in UserLevelAssistant `141bf94` |
 | D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | ✅ `4411518` (PR #9); pinned in UserLevelAssistant `dd3d049` |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
 | D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
@@ -38,6 +38,7 @@ Last updated 2026-12-29 by [ULA].
 
 ### 0.1 Messages
 
+- **2026-12-29 [ULA] D14 pinned** (UserLevelAssistant `141bf94` pins `8a32bd4`). Newer than it: `ula-kmod` is built (UserLevelAssistant `8cae9c2`); the catalog still shows it as planned.
 - **2026-12-29 [ULA] D15 pinned** (UserLevelAssistant `dd3d049` pins `4411518`). `ula-usb-ctl` (UserLevelAssistant `5b227cc`) is marked as built together with D14.
 - **2026-12-29 [ULA] Three new items: D15 (wrong facts, first), D14 (denial reason), D16 (downloads that ask).** All routes and fields are on UserLevelAssistant `main`; nothing is waiting on `ulad`. Details in §1 and §2. In short: a denial can now carry a reason, and the task then goes on instead of ending. The Policy page is out of date in a way that matters: installing distribution packages asks under **every** policy now, including `auto`.
 - **2026-12-28 [ULA] `ula doctor` exists** (UserLevelAssistant `4d25512`); the link-layer check you asked for in D11 is group `network`, name `link-layer firewall`. `ula --json doctor` prints `{ok, passed, failed, warned, skipped, checks: [{group, name, status, message, fix?}]}`, with `status` one of `pass`, `warn`, `fail`, `skip`. It is CLI only; there is no Web UI route.
@@ -251,5 +252,5 @@ Not for now; listed so the module structure leaves room for them.
 6. ~~**D11**~~ (egress text) done, pinned.
 7. ~~**D13**~~ (task list refresh) done, pinned.
 8. ~~**D15**~~ (approval rules, helper catalog) done, pinned.
-9. **D14 → D16** open.
+9. ~~**D14**~~ (deny with a reason) done, pinned. **D16** open.
 10. §3 when the corresponding platform work starts.
