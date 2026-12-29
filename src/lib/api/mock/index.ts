@@ -2,13 +2,14 @@ import type { UlaApi } from '../contract.ts';
 import { ApiError } from '../errors.ts';
 import type { DaemonSnapshot, FeatureId, SecretBinding, TaskSnapshot } from '../types.ts';
 import * as fx from './fixtures.ts';
+import { denyReasonLength, MAX_DENY_REASON, normalizeDenyReason } from '../../domain/deny-reason.ts';
 import { BRAIN_KEY_NAMES, normalizeTarget, validateBinding } from '../../domain/vault-bindings.ts';
 
 /** As ulad's provider table plus OAuth device tokens (G5, a569c60). */
 const isInternalSecret = (n: string) => BRAIN_KEY_NAMES.has(n) || /_oauth_(access|refresh)_token$/.test(n);
 
 const ALL_FEATURES: FeatureId[] = [
-	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'fetch_log', 'fetch_policy', 'prefs', 'gui_actions',
+	'auth', 'tasks', 'approval', 'rollback', 'export', 'brain', 'vault', 'vault_bind', 'fetch_log', 'fetch_policy', 'deny_reason', 'prefs', 'gui_actions',
 	'stream_mjpeg', 'stream_ts', 'events_sse', 'helpers_inventory', 'quota_status', 'oauth_device',
 	'doctor', 'platform', 'fact_cache', 'recipes', 'dlp_status', 'etc_history'
 ];
@@ -129,13 +130,16 @@ export function createMockApi(): UlaApi {
 				tasks.unshift(t);
 				return delay(t);
 			},
-			approve: async (id, allow) => {
+			approve: async (id, allow, text = '') => {
+				const reason = normalizeDenyReason(text);
+				if (allow && reason) throw new ApiError(404, 'a reason can only be given with a denial');
+				if (denyReasonLength(reason) > MAX_DENY_REASON) throw new ApiError(404, `the reason is too long (at most ${MAX_DENY_REASON} characters)`);
 				const t = find(id);
 				t.pending_approval = false;
 				t.pending_command = undefined;
 				t.pending_tool = undefined;
 				t.approval_reason = undefined;
-				t.state = allow ? 'running' : 'denied';
+				t.state = allow || reason ? 'running' : 'denied';
 				await delay(null);
 			},
 			rollback: async (id) => {

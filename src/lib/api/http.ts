@@ -88,7 +88,7 @@ export function createHttpApi(): UlaApi {
 		tasks: {
 			detail: (id) => request(`/api/task?id=${encodeURIComponent(id)}`),
 			submit: (goal) => post('/api/ask', { goal }),
-			approve: (task_id, allow) => post('/api/approve', { task_id, allow }),
+			approve: (task_id, allow, reason) => post('/api/approve', { task_id, allow, reason }),
 			rollback: (task_id) => post('/api/rollback', { task_id }),
 			exportUrl: (id) => `/api/export?task_id=${encodeURIComponent(id)}`
 		},

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { api, type TaskSnapshot } from '../../api/index.ts';
 	import { parseApprovalRequest, reasonLabel, rollbackNote } from '../../domain/approval-request.ts';
+	import { approvalKey, denyReasonLength, MAX_DENY_REASON, normalizeDenyReason } from '../../domain/deny-reason.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import { toasts } from '../../stores/toasts.svelte.ts';
 	import Badge from '../../ui/Badge.svelte';
 	import Button from '../../ui/Button.svelte';
 	import TierBadge from '../../ui/TierBadge.svelte';
+	import Field from '../../ui/Field.svelte';
 	import SecretText from './SecretText.svelte';
 
 	let { task, showGoal = true }: { task: TaskSnapshot; showGoal?: boolean } = $props();
@@ -19,9 +21,33 @@
 	const report = $derived(req.report);
 	const note = $derived(rollbackNote(req.tool, req.command));
 
+	// The card is reused when another request arrives, so a draft counts only for the request it was typed for.
+	let draft = $state({ key: '', text: '' });
+	const key = $derived(approvalKey(task));
+	const canExplain = $derived(daemon.has('deny_reason'));
+	const denyText = $derived(canExplain && draft.key === key ? draft.text : '');
+	const denyReason = $derived(normalizeDenyReason(denyText));
+	const length = $derived(denyReasonLength(denyText));
+	const fieldId = $derived(`deny-reason-${task.id}`);
+	const tooLong = $derived(length > MAX_DENY_REASON ? `${length} characters, at most ${MAX_DENY_REASON}. Shorten the text to deny with it.` : undefined);
+	const hint = $derived(
+		(denyReason
+			? 'The task goes on and the AI makes another plan. To approve instead, clear the text.'
+			: 'With a text, the task goes on and the AI makes another plan. Without one, it ends.') +
+			' The text goes to the AI and, with a cloud model, to its provider: no passwords.'
+	);
+
 	async function decide(allow: boolean) {
+		const text = allow ? '' : denyReason;
 		busy = allow ? 'allow' : 'deny';
-		await toasts.run(allow ? 'Approve' : 'Deny', () => api.tasks.approve(task.id, allow), allow ? `Approved ${task.id}` : `Denied ${task.id}`);
+		const done = allow ? `Approved ${task.id}` : text ? `Denied ${task.id}. The task continues with your reason.` : `Denied ${task.id}`;
+		const sentKey = key;
+		const ok = await toasts.run(allow ? 'Approve' : 'Deny', async () => {
+			await api.tasks.approve(task.id, allow, text || undefined);
+			return true;
+		}, done);
+		// After an error the text stays, so it can be sent again.
+		if (ok && draft.key === sentKey) draft = { key: '', text: '' };
 		busy = null;
 		await daemon.refresh();
 	}
@@ -76,9 +102,25 @@
 		</details>
 	{/if}
 
-	<div class="row actions" class:sticky={report !== undefined}>
-		<Button variant="success" size="sm" icon="check" loading={busy === 'allow'} disabled={busy !== null} onclick={() => decide(true)}>Approve<span class="visually-hidden">{' '}{task.id}</span></Button>
-		<Button variant="danger" size="sm" icon="x" loading={busy === 'deny'} disabled={busy !== null} onclick={() => decide(false)}>Deny<span class="visually-hidden">{' '}{task.id}</span></Button>
+	<div class="actions" class:sticky={report !== undefined}>
+		{#if canExplain}
+			<Field id={fieldId} label="If you deny: why, or what to do instead (optional)" {hint} error={tooLong}>
+				<textarea
+					id={fieldId}
+					rows="2"
+					style="min-height: 0"
+					value={denyText}
+					oninput={(e) => (draft = { key, text: e.currentTarget.value })}
+					readonly={busy !== null}
+					aria-describedby="{fieldId}-hint"
+					aria-invalid={tooLong ? 'true' : undefined}
+				></textarea>
+			</Field>
+		{/if}
+		<div class="row">
+			<Button variant="success" size="sm" icon="check" loading={busy === 'allow'} disabled={busy !== null || denyReason !== ''} onclick={() => decide(true)}>Approve<span class="visually-hidden">{' '}{task.id}</span></Button>
+			<Button variant="danger" size="sm" icon="x" loading={busy === 'deny'} disabled={busy !== null || tooLong !== undefined} onclick={() => decide(false)}>{!canExplain ? 'Deny' : denyReason ? 'Deny, try another way' : 'Deny and end task'}<span class="visually-hidden">{' '}{task.id}</span></Button>
+		</div>
 	</div>
 </article>
 
@@ -131,6 +173,8 @@
 		font: var(--text-caption);
 	}
 	.actions {
+		display: grid;
+		gap: var(--space-2);
 		margin-top: var(--space-1);
 	}
 	/* Long reports: keep Approve/Deny reachable without scrolling past the report. */
@@ -141,6 +185,12 @@
 		padding: var(--space-2) 0;
 		background: var(--bg-raised);
 		border-top: 1px solid var(--border);
+	}
+	/* Low windows (phone in landscape, high zoom): do not cover the report. */
+	@media (max-height: 640px) {
+		.actions.sticky {
+			position: static;
+		}
 	}
 	.summary {
 		display: grid;

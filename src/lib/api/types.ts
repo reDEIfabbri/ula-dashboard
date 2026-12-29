@@ -183,6 +183,7 @@ export type FeatureId =
 	| 'vault_bind' // /api/secret/bind|unbind + DaemonSnapshot.secret_bindings (implemented, 23da445)
 	| 'fetch_log' // GET /api/fetch-log (implemented, 4a7b019)
 	| 'fetch_policy' // GET /api/fetch-policy (implemented, 4a7b019)
+	| 'deny_reason' // `reason` in POST /api/approve (implemented, 940bdc7)
 	| 'stream_mjpeg'
 	| 'stream_ts'
 	| 'events_sse' // push updates instead of 2.5s polling

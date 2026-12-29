@@ -54,7 +54,8 @@ export interface UlaApi {
 	tasks: {
 		detail(id: string): Promise<TaskDetail>;
 		submit(goal: string): Promise<TaskSnapshot>;
-		approve(id: string, allow: boolean): Promise<void>;
+		/** `reason` only with a denial, if ulad has `deny_reason`: the task then goes on instead of ending. */
+		approve(id: string, allow: boolean, reason?: string): Promise<void>;
 		rollback(id: string): Promise<TaskSnapshot>;
 		exportUrl(id: string): string;
 	};
