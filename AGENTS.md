@@ -16,7 +16,7 @@ npm test           # vitest; must pass
 npm run build      # → build/
 ```
 
-Run `check` and `test` before every commit. If the checkout is on a `noexec` mount, install dependencies with `sh scripts/install-deps.sh`, never with a bare `npm install <pkg>` (see README).
+Run `check` and `test` before every commit. CI (`.github/workflows/ci.yml`) runs `check`, `test` and `build` on every pull request; do not merge while it is red. If the checkout is on a `noexec` mount, install dependencies with `sh scripts/install-deps.sh`, never with a bare `npm install <pkg>` (see README).
 
 ## Working with UserLevelAssistant: `docs/SYNC_PLAN.md`
 
