@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-28 by [ULA].
+Last updated 2026-12-29 by [ULA].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -29,10 +29,16 @@ Last updated 2026-12-28 by [ULA].
 | D11 | DLP egress text: link-layer frames limited to ARP, LLDP, DHCPDISCOVER (ULA `dd6b237`, `b1d933e`) | dashboard | ✅ `c7e570e` (PR #6); pinned in UserLevelAssistant `37fe122` |
 | D12 | Windows texts: `ulad-svc` also runs admin-only Tier B verbs; `ula-tierb-svc` (ULA `b01910e`) | dashboard | later, with §3 |
 | D13 | Task list did not show new tasks until a manual reload (operator, Debian 13 VM run) | dashboard | ✅ `acc594a` (PR #7); pinned in UserLevelAssistant `1195757` (dashboard `4f73f8c`) |
+| G6 | `reason` in `POST /api/approve`, feature `deny_reason` | ULA | ✅ `940bdc7` |
+| D14 | Text field for the denial reason (§2) | dashboard | open |
+| D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | open; **do first** |
+| G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
+| D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-29 [ULA] Three new items: D15 (wrong facts, first), D14 (denial reason), D16 (downloads that ask).** All routes and fields are on UserLevelAssistant `main`; nothing is waiting on `ulad`. Details in §1 and §2. In short: a denial can now carry a reason, and the task then goes on instead of ending. The Policy page is out of date in a way that matters: installing distribution packages asks under **every** policy now, including `auto`.
 - **2026-12-28 [ULA] `ula doctor` exists** (UserLevelAssistant `4d25512`); the link-layer check you asked for in D11 is group `network`, name `link-layer firewall`. `ula --json doctor` prints `{ok, passed, failed, warned, skipped, checks: [{group, name, status, message, fix?}]}`, with `status` one of `pass`, `warn`, `fail`, `skip`. It is CLI only; there is no Web UI route.
 - **2026-12-28 [ULA] D13 and PR #8 pinned** (UserLevelAssistant `1195757` pins `4f73f8c`). Checked D13 in headless Chrome against a fake server: with a silent stream a new task appeared after 29 s, and within 0.5 s on window focus. Two optional follow-ups in the dashboard, no `ulad` change: (1) requests have no timeout, so while a connection is stalled the header keeps saying "ULAD ONLINE"; a timeout of about 10 s on the snapshot request would let it show offline. (2) From reading the code, not reproduced: a slow `/api/tasks` response can overwrite a newer snapshot pushed by the stream until the next refresh (up to 30 s).
 - **2026-12-21 [dashboard] D13, client-side fix; nothing needed in `ulad`:** checked the server first. A `ulad` built from UserLevelAssistant `4f15c1d` (demo backend, own run/state dirs, port 8421) sent a task started with `ula ask` over `/api/events` within a second, and every step after it. The gap was in the dashboard: with `events_sse` it stopped polling and only fell back on a stream *error*. A stream that goes silent without closing (stalled SSH tunnel, laptop sleep, or the browser's limit of 6 connections per host, each tab holding one stream and the Display page another) looked the same as an idle daemon, so the list froze until a reload. Not reproduced in the browser through a tunnel; fixed for every case above. Now: `/api/tasks` is still fetched every 30 s while the stream is open; a stream that has not opened after 5 s is dropped for polling; and the page refreshes at once when the tab is shown, the window gets focus, the network comes back or the page is restored. The mock now streams snapshots like `events.go`, so `npm run dev:mock` shows this too. If the VM walkthrough notes ever suggest an SSH tunnel, `-o ServerAliveInterval=15` makes a dead tunnel close instead of stall. Pin when convenient; nothing in the API changed.
@@ -143,6 +149,37 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 - **DLP L5 detail:** "nftables drops every protocol from UID ula (TCP, UDP, ICMP except TTL 1, raw IP)".
 - **Doctor page description:** "sudoers/doas" → "Tier C broker, doas (BSD)".
 
+### D15 Approval rules and helper catalog (UserLevelAssistant `f583ae6`)
+
+**Approval rules** (`src/lib/domain/approval.ts`, `helpers.ts`, their tests, Policy page). This replaces the table in D2:
+
+| Policy | Pauses for |
+| :--- | :--- |
+| *all policies* | `ula-pkg-install install`, `ula-pkg-local`, `ula-fw-install`, `ula-kmod`, `ula-fsck repair` |
+| `tier_c_all` (default) | also `ula-etc-patch`, `ula-cert-op` |
+| `tier_c_pkg`, `auto` | nothing else |
+| never | `ula-pkg-install check` and `--dry-run`; `ula-pkg-local` / `ula-fw-install` `inspect`; `ula-cert-op pubinfo`; `ula-fsck check` and `--dry-run` |
+
+`ulad` sends `approval_reason: "always"` for these installs and repairs.
+
+**Reports after the blank line in `pending_command`** (as in D5):
+- `ula-pkg-install`: `PKG_CHECK`, `PKG_PLAN` (packages, download and disk size, `signed=`), `PKG_ALL`. The operator is only asked about packages that can be installed.
+- `ula-fsck repair`: `REPAIR_PLAN` (device, type, UUID, disk health) and `UNDO`. `UNDO none` means the repair cannot be undone: show it in warning tone. The "why" sentence must not promise an `/etc` snapshot; `rollback` does not undo a repair.
+
+**Catalog:**
+
+| Helper | Change |
+| :--- | :--- |
+| `ula-smart-diag`, `ula-fs-diag`, `ula-proc-diag`, `ula-dmi-acpi`, `ula-crash-irq-diag`, `ula-power-thermal` | `implemented` |
+| `ula-smart-diag` | privilege `cap_dac_read_search, cap_sys_rawio, cap_sys_admin (one per step)` |
+| `ula-power-thermal` | privilege `cap_dac_override (only while opening one setting)`; no `cap_sys_rawio` |
+| `ula-pkg-install` | `alwaysApprove` (for `install`) |
+| `ula-fsck` | **add**: Tier C, implemented, mutating, `alwaysApprove` (for `repair`), "Check and repair ext, XFS and FAT with the confined stock tool" |
+| `ula-pkg-verify` | **add**: Tier A, implemented, "Installed files compared with the package database" |
+| `ula-sec-audit` | **add**: Tier A, implemented, "lynis security audit without root" |
+
+**Check:** the policy test uses the table above; the per-tier counts become 9 A and 9 C.
+
 ## 2. Existing `ulad` features without UI (need a Go route first)
 
 | # | Go side (UserLevelAssistant) | Dashboard |
@@ -151,6 +188,40 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 | G2 / D9 | ✅ both. `GET /api/fetch-log` from `/var/lib/ula/fetch-ledger.tsv` (`[{sha256, url, time, task?}]`, URLs scrubbed, newest first, at most 500); feature `fetch_log` | "Downloads" card on the Changes page: what was downloaded, from where, and which task (from `task`; `PROVENANCE` still links installs to downloads) |
 | G3 / D5.4 | ✅ Add `approval_reason` (`"always"` \| `"policy"`) and `pending_tool` to `TaskSnapshot`; keep `pending_command` unchanged (the CLI prints it) | Use them instead of the hard-coded list and the first-word parse |
 | G4 | ✅ both. `GET /api/fetch-policy` `{mode, allowed_hosts, allowed_ports, allow_plain_http, max_bytes, package_proxy, source_hosts}`; feature `fetch_policy`. Read-only: set in `/etc/ula/config.toml` `[fetch]` | Policy page: read-only "Downloads" card showing what the AI may fetch |
+
+### G6 / D14 Denial with a reason (feature `deny_reason`)
+
+`POST /api/approve` takes an optional third field:
+
+```json
+{"task_id": "task-0007-ab12", "allow": false, "reason": "only 50 MB of my quota left"}
+```
+
+| Request | What happens |
+| :--- | :--- |
+| `allow: false`, no `reason` (or only spaces) | As before: the task ends in state `denied` |
+| `allow: false` with `reason` | The task **goes on** (`running`): the AI gets the text, may not ask for the same action again, and makes another plan |
+| `allow: true` with `reason` | Refused |
+
+- `reason`: at most **500 characters** (Unicode code points, not UTF-16 units: `[...text].length`, so `maxlength` alone can be too strict for emoji). `ulad` turns line breaks and repeated spaces into one space before it counts.
+- The success response is unchanged: `{"ok": true, "task_id", "allowed"}`. Errors are plain text with status **404**, also for a reason that is too long, a reason with `allow: true`, and a task that no longer waits. Show the text.
+- The reason is recorded in the audit steps: event `approval_denied`, summary `Denied by operator: <reason>`.
+
+**UI:**
+1. Only if `deny_reason` is advertised. Without it, `ulad` ignores the field and ends the task, so do not show it.
+2. An optional text field with the Deny action. The two outcomes must be clear before the click, for example "Deny and end the task" and "Deny and let it try another way" once there is text.
+3. Success toast: "Denied. The task continues with your reason." instead of "Denied <id>".
+4. Hint at the field: the text is sent to the AI and, with a cloud backend, to its provider. No passwords.
+5. The mock must keep the task `running` after a denial with a reason.
+
+**Check:** denial without text, with text, with 501 characters, and against a `ulad` without the feature.
+
+CLI for comparison: `ula approve --deny --reason "..." TASK-ID`.
+
+### G7 / D16 Downloads that ask (`[fetch] ask_unlisted`)
+
+- `GET /api/fetch-policy` has a new boolean `ask_unlisted` (missing in older `ulad` builds: treat as `false`). It only has an effect with `mode: "any"`: then each `ula-fetch` download from a host outside `allowed_hosts` waits for the operator, under every `approval_policy`. Show it on the Downloads policy card, for mode `any` only.
+- The approval arrives with `pending_tool: "ula-fetch"`, `approval_reason: "always"`, and one report line after the blank line: `FETCH_HOST "<host>" is not in allowed_hosts. Nothing has been sent to it yet.` Show host and full URL. The host is escaped to ASCII, so that look-alike letters are visible: do not decode it. No snapshot and no rollback apply; the "why" sentence is that the URL itself is sent to this host.
 
 Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same change that adds the route (`docs/API_CONTRACT.md` rule).
 
@@ -177,4 +248,5 @@ Not for now; listed so the module structure leaves room for them.
 5. ~~**G5 → D10**~~ done, pinned.
 6. ~~**D11**~~ (egress text) done, pinned.
 7. ~~**D13**~~ (task list refresh) done, pinned.
-8. §3 when the corresponding platform work starts.
+8. **D15 → D14 → D16** open.
+9. §3 when the corresponding platform work starts.
