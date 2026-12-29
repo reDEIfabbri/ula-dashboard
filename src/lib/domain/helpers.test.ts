@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HELPERS, helperByName } from './helpers.ts';
 
 describe('helper catalog', () => {
-	it('has 7 Tier A, 22 Tier B and 8 Tier C helpers', () => {
+	it('has 9 Tier A, 22 Tier B and 9 Tier C helpers', () => {
 		const count = (tier: string) => HELPERS.filter((h) => h.tier === tier).length;
-		expect({ A: count('A'), B: count('B'), C: count('C') }).toEqual({ A: 7, B: 22, C: 8 });
+		expect({ A: count('A'), B: count('B'), C: count('C') }).toEqual({ A: 9, B: 22, C: 9 });
 	});
 
 	it('never mentions sudoers: there is no sudoers rule any more', () => {
@@ -16,7 +16,7 @@ describe('helper catalog', () => {
 	});
 
 	it('marks exactly the helpers ulad always asks for', () => {
-		expect(HELPERS.filter((h) => h.alwaysApprove).map((h) => h.name).sort()).toEqual(['ula-fw-install', 'ula-kmod', 'ula-pkg-local']);
+		expect(HELPERS.filter((h) => h.alwaysApprove).map((h) => h.name).sort()).toEqual(['ula-fsck', 'ula-fw-install', 'ula-kmod', 'ula-pkg-install', 'ula-pkg-local']);
 	});
 
 	it('has unique names', () => {

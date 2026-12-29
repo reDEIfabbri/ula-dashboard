@@ -150,8 +150,8 @@ export interface FetchPolicy {
 }
 
 /**
- * TaskSnapshot.approval_reason: "always" (asks under every approval_policy: local packages,
- * firmware, kernel modules), "policy" (the current approval_policy) or "requested" (the AI asked).
+ * TaskSnapshot.approval_reason: "always" (asks under every approval_policy: installing
+ * packages or firmware, kernel modules, file system repairs), "policy" (the current approval_policy) or "requested" (the AI asked).
  */
 export type ApprovalReason = 'always' | 'policy' | 'requested' | (string & {});
 

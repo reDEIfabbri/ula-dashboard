@@ -7,7 +7,9 @@ import { helperByName, type HelperSpec } from './helpers.ts';
  *
  * - `inspect`: ula-pkg-local / ula-fw-install inspect reports. Lines start with an upper-case
  *   tag (`PACKAGE name=…`, `SCRIPT name=…`, `BLOCK …`). Script bodies are printed with a `| `
- *   prefix, so text inside a script can never look like a tag.
+ *   prefix, so text inside a script can never look like a tag. The same form carries the
+ *   ula-pkg-install check (`PKG_CHECK`, `PKG_PLAN`, `PKG_ALL`) and the ula-fsck repair plan
+ *   (`REPAIR_PLAN`, `UNDO`); both may add `WARN …` lines (ulad ≥ 940bdc7 / bdf6667).
  * - `etc-diff`: ula-etc-patch --diff. An `ETC_DIFF …` summary line, `ETC_DIFF_NOTE …` lines,
  *   and a unified diff whose body lines start with ` `, `+` or `-`, so they cannot look like tags.
  *
@@ -28,7 +30,7 @@ export interface ReportLine {
 export interface ReportFact {
 	tag: string;
 	value: string;
-	/** PROVENANCE of a file ula-fetch did not download. */
+	/** PROVENANCE of a file ula-fetch did not download, `UNDO none`, or a WARN line. */
 	warn?: boolean;
 }
 
@@ -55,14 +57,20 @@ export interface ApprovalRequest {
 	};
 }
 
-/** ulad's inspectSummary set, plus ETC_DIFF (the patch_preview audit summary). */
-const FACT_TAGS = ['PROVENANCE', 'PACKAGE', 'DEPENDS', 'FILES', 'SCRIPTS', 'FW_INSPECT', 'FW_TARGET', 'ETC_DIFF'];
+/** ulad's inspectSummary set, plus ETC_DIFF (the patch_preview audit summary), the package check and the repair plan. */
+const FACT_TAGS = [
+	'PROVENANCE', 'PACKAGE', 'DEPENDS', 'FILES', 'SCRIPTS', 'FW_INSPECT', 'FW_TARGET', 'ETC_DIFF',
+	'PKG_CHECK', 'PKG_PLAN', 'PKG_ALL', 'REPAIR_PLAN', 'UNDO', 'WARN'
+];
+
+/** Lines the operator must not miss, besides BLOCK and SCRIPT. */
+const isWarning = (tag: string | undefined, text: string) => tag === 'WARN' || (tag === 'UNDO' && /^UNDO none\b/.test(text));
 
 const TAG_RE = /^([A-Z][A-Z0-9_]*)(?: |$)/;
 
 function inspectLine(text: string): ReportLine {
 	const tag = TAG_RE.exec(text)?.[1];
-	return { text, tag, tone: tag === 'BLOCK' ? 'danger' : tag === 'SCRIPT' ? 'warning' : 'plain' };
+	return { text, tag, tone: tag === 'BLOCK' ? 'danger' : tag === 'SCRIPT' || isWarning(tag, text) ? 'warning' : 'plain' };
 }
 
 /** Unified diff: `---`/`+++` are file headers only before the first hunk. */
@@ -93,7 +101,8 @@ export function parseApprovalRequest(task: Pending): ApprovalRequest {
 	const tool = task.pending_tool || (command.split(/\s+/)[0]?.split('/').at(-1) ?? '');
 	const helper = helperByName(tool);
 	const reasonFromUlad = !!task.approval_reason;
-	const reason = task.approval_reason || (helper?.alwaysApprove ? 'always' : undefined);
+	// Not for helpers with alwaysFor: an ulad that sends no reason is older than those rules.
+	const reason = task.approval_reason || (helper?.alwaysApprove && !helper.alwaysFor ? 'always' : undefined);
 	const req: ApprovalRequest = { command, tool, helper, reason, reasonFromUlad };
 	if (!reportText.trim()) return req;
 
@@ -107,7 +116,8 @@ export function parseApprovalRequest(task: Pending): ApprovalRequest {
 		if (l.tag === 'ETC_DIFF_NOTE') notes.push(l.text.slice(l.tag.length).trim());
 		if (!l.tag || !FACT_TAGS.includes(l.tag)) continue;
 		const value = l.text.slice(l.tag.length).trim();
-		facts.push(l.tag === 'PROVENANCE' ? { tag: l.tag, value, warn: !value.startsWith('downloaded by ula-fetch') } : { tag: l.tag, value });
+		if (l.tag === 'PROVENANCE') facts.push({ tag: l.tag, value, warn: !value.startsWith('downloaded by ula-fetch') });
+		else facts.push(isWarning(l.tag, l.text) ? { tag: l.tag, value, warn: true } : { tag: l.tag, value });
 	}
 	const count = (pred: (l: ReportLine) => boolean) => lines.filter(pred).length;
 	req.report = {
@@ -127,7 +137,7 @@ export function parseApprovalRequest(task: Pending): ApprovalRequest {
 export function reasonLabel(reason: ApprovalReason | undefined): { text: string; title: string } | undefined {
 	switch (reason) {
 		case 'always':
-			return { text: 'Always requires approval', title: 'ulad asks for this helper under every approval policy, including auto' };
+			return { text: 'Always requires approval', title: 'ulad asks for this action under every approval policy, including auto' };
 		case 'policy':
 			return { text: 'Required by policy', title: 'The current approval_policy pauses before this helper' };
 		case 'requested':
@@ -155,6 +165,8 @@ export function rollbackNote(tool: string, command = ''): string | undefined {
 			return 'Rollback removes the installed firmware file.';
 		case 'ula-cert-op':
 			return 'The private key stays in a root-only file; only public material is returned.';
+		case 'ula-fsck':
+			return 'Rollback does not undo a repair, which can remove damaged files. The UNDO line says what is saved first. Copy important data off the disk before you approve.';
 		case 'ula-kmod':
 			return 'This loads kernel code: it runs with full kernel privileges and rollback cannot undo what it did.';
 		default:

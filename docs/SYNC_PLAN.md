@@ -31,7 +31,7 @@ Last updated 2026-12-29 by [ULA].
 | D13 | Task list did not show new tasks until a manual reload (operator, Debian 13 VM run) | dashboard | ✅ `acc594a` (PR #7); pinned in UserLevelAssistant `1195757` (dashboard `4f73f8c`) |
 | G6 | `reason` in `POST /api/approve`, feature `deny_reason` | ULA | ✅ `940bdc7` |
 | D14 | Text field for the denial reason (§2) | dashboard | open |
-| D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | open; **do first** |
+| D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | in review (branch `sync/d15-approval-rules-catalog`) |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
 | D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
 | §3 | Cross-platform UI items | both | later |
@@ -156,8 +156,9 @@ Preview mode shows these to real users, so they must not show retired mechanisms
 | Policy | Pauses for |
 | :--- | :--- |
 | *all policies* | `ula-pkg-install install`, `ula-pkg-local`, `ula-fw-install`, `ula-kmod`, `ula-fsck repair` |
-| `tier_c_all` (default) | also `ula-etc-patch`, `ula-cert-op` |
-| `tier_c_pkg`, `auto` | nothing else |
+| `tier_c_all` (default) | also `ula-etc-patch`, `ula-cert-op`, `ula-pkg-install update` (refreshes the package index) |
+| `tier_c_pkg` | also `ula-pkg-install update` |
+| `auto` | nothing else |
 | never | `ula-pkg-install check` and `--dry-run`; `ula-pkg-local` / `ula-fw-install` `inspect`; `ula-cert-op pubinfo`; `ula-fsck check` and `--dry-run` |
 
 `ulad` sends `approval_reason: "always"` for these installs and repairs.

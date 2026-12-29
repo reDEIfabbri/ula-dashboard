@@ -1,29 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import type { ApprovalPolicy } from '../api/types.ts';
-import { DEFAULT_POLICY, policyLabel, requiresApproval, resolvePolicy } from './approval.ts';
+import { ALWAYS_APPROVE, DEFAULT_POLICY, POLICY_EXTRA, policyLabel, requiresApproval, resolvePolicy } from './approval.ts';
 
-/** Expected behaviour of ulad's requiresApproval (cmd/ulad/main.go at UserLevelAssistant 60650c0). */
-const ALWAYS = ['ula-pkg-local', 'ula-fw-install', 'ula-kmod'];
+/** Expected behaviour of ulad's requiresApproval (cmd/ulad/main.go at UserLevelAssistant f583ae6). */
+const ALWAYS = ['ula-pkg-install install', 'ula-pkg-local install', 'ula-pkg-local remove', 'ula-fw-install install', 'ula-fw-install remove', 'ula-kmod load', 'ula-fsck repair'];
 const EXPECTED: Record<ApprovalPolicy, string[]> = {
-	tier_c_all: [...ALWAYS, 'ula-etc-patch', 'ula-pkg-install', 'ula-cert-op'],
-	tier_c_pkg: [...ALWAYS, 'ula-pkg-install'],
+	tier_c_all: [...ALWAYS, 'ula-pkg-install update', 'ula-etc-patch --target', 'ula-cert-op wireguard-gen'],
+	tier_c_pkg: [...ALWAYS, 'ula-pkg-install update'],
 	auto: ALWAYS
 };
-const TOOLS = ['ula-etc-snapshot', 'ula-etc-patch', 'ula-pkg-install', 'ula-pkg-local', 'ula-fw-install', 'ula-cert-op', 'ula-kmod', 'ula-mount-ctl', 'ula-net-ctl', 'ula-see'];
+/** Never asked under any policy. */
+const NEVER = [
+	'ula-pkg-install check', 'ula-pkg-install install --dry-run', 'ula-pkg-install update --dry-run',
+	'ula-pkg-local inspect', 'ula-fw-install inspect', 'ula-cert-op pubinfo',
+	'ula-fsck check', 'ula-fsck repair --dry-run',
+	'ula-etc-snapshot commit', 'ula-net-ctl link', 'ula-power-thermal --governor', 'ula-pkg-verify', 'ula-sec-audit', 'ula-see --tree'
+];
+const asks = (policy: ApprovalPolicy, call: string) => {
+	const [tool = '', ...args] = call.split(' ');
+	return requiresApproval(policy, tool, args);
+};
 
 describe('approval policy', () => {
 	for (const policy of Object.keys(EXPECTED) as ApprovalPolicy[]) {
-		it(`${policy} pauses for exactly its helper set`, () => {
-			expect(TOOLS.filter((t) => requiresApproval(policy, t, ['install'])).sort()).toEqual([...EXPECTED[policy]].sort());
+		it(`${policy} pauses for exactly its actions`, () => {
+			const calls = [...EXPECTED.tier_c_all, ...NEVER];
+			expect(calls.filter((c) => asks(policy, c)).sort()).toEqual([...EXPECTED[policy]].sort());
 		});
 	}
 
-	it('never asks for inspect or cert-op pubinfo', () => {
-		for (const policy of Object.keys(EXPECTED) as ApprovalPolicy[]) {
-			expect(requiresApproval(policy, 'ula-pkg-local', ['inspect', 'x.deb'])).toBe(false);
-			expect(requiresApproval(policy, 'ula-fw-install', ['inspect', 'x.ucode'])).toBe(false);
-			expect(requiresApproval(policy, 'ula-cert-op', ['pubinfo', 'wg0'])).toBe(false);
-		}
+	it('names the subcommand where only one always asks', () => {
+		expect([...ALWAYS_APPROVE].sort()).toEqual(['ula-fsck repair', 'ula-fw-install', 'ula-kmod', 'ula-pkg-install install', 'ula-pkg-local']);
+		expect(POLICY_EXTRA.auto).toEqual([]);
 	});
 
 	it('defaults and fails safe to tier_c_all', () => {
