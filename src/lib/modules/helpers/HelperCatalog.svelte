@@ -1,34 +1,70 @@
 <script lang="ts">
-	import type { HelperStatus, HelperTier, UlaApi } from '../../api/index.ts';
-	import { DOMAIN_LABELS, HELPERS, type HelperDomain } from '../../domain/helpers.ts';
+	import type { HelperCatalog, HelperTier, UlaApi } from '../../api/index.ts';
+	import { alwaysAsks, CORE, plannedHelpers } from '../../domain/helpers.ts';
 	import { MILESTONES } from '../../domain/roadmap.ts';
 	import Badge from '../../ui/Badge.svelte';
+	import EmptyState from '../../ui/EmptyState.svelte';
 	import Icon from '../../ui/Icon.svelte';
 	import Tabs from '../../ui/Tabs.svelte';
 	import TierBadge from '../../ui/TierBadge.svelte';
-	import { relativeTime } from '../../util/format.ts';
 
 	let { source }: { source: UlaApi } = $props();
 
+	interface Row {
+		name: string;
+		tier: HelperTier;
+		section: string;
+		title: string;
+		privilege: string;
+		always?: string;
+		replay?: boolean;
+		installed?: boolean;
+		/** Milestone label; undefined for what is built. */
+		planned?: { label: string; title: string };
+	}
+
 	let tier = $state<string>('all');
-	let status = $state<'all' | 'implemented' | 'planned'>('all');
+	let status = $state<'all' | 'built' | 'planned'>('all');
 	let q = $state('');
-	let inventory = $state<Map<string, HelperStatus>>(new Map());
+	let catalog = $state<HelperCatalog | null>(null);
+	let error = $state('');
 
 	$effect(() => {
-		source.helpers.list().then((l) => (inventory = new Map(l.map((x) => [x.name, x]))), () => {});
+		let current = true;
+		source.helpers.catalog().then(
+			(c) => {
+				if (!current) return;
+				catalog = c;
+				error = '';
+			},
+			(err) => {
+				if (current) error = err instanceof Error ? err.message : String(err);
+			}
+		);
+		return () => (current = false);
 	});
 
+	const rows = $derived.by((): Row[] => {
+		if (!catalog) return [];
+		const c = catalog;
+		return [
+			...CORE.map((b): Row => ({ ...b, tier: 'core', section: 'Core binaries' })),
+			...c.helpers.map((h): Row => ({ ...h, section: h.area, always: alwaysAsks(c, h.name) })),
+			...plannedHelpers(c).map((p): Row => ({ name: p.name, tier: p.tier, title: p.title, section: 'Planned', privilege: 'not built yet', planned: MILESTONES[p.milestone] }))
+		];
+	});
+	/** ulad runs ula-fetch itself, so it is listed with the core. */
+	const inTier = (r: Row, t: string) => t === 'all' || r.tier === t || (t === 'core' && r.tier === 'ulad');
 	const list = $derived(
-		HELPERS.filter(
-			(h) =>
-				(tier === 'all' || h.tier === tier) &&
-				(status === 'all' || h.status === status) &&
-				(!q || `${h.name} ${h.title} ${h.privilege}`.toLowerCase().includes(q.toLowerCase()))
+		rows.filter(
+			(r) =>
+				inTier(r, tier) &&
+				(status === 'all' || (status === 'planned') === (r.planned !== undefined)) &&
+				(!q || `${r.name} ${r.title} ${r.privilege}`.toLowerCase().includes(q.toLowerCase()))
 		)
 	);
-	const domains = $derived([...new Set(list.map((h) => h.domain))] as HelperDomain[]);
-	const count = (t: HelperTier | 'all') => HELPERS.filter((h) => t === 'all' || h.tier === t).length;
+	const sections = $derived([...new Set(list.map((r) => r.section))]);
+	const count = (t: string) => rows.filter((r) => inTier(r, t)).length;
 </script>
 
 <div class="toolbar">
@@ -47,7 +83,7 @@
 		<label class="visually-hidden" for="helper-status">Status filter</label>
 		<select id="helper-status" bind:value={status}>
 			<option value="all">All statuses</option>
-			<option value="implemented">Implemented</option>
+			<option value="built">Built</option>
 			<option value="planned">Planned</option>
 		</select>
 		<div class="search">
@@ -59,10 +95,14 @@
 
 <p class="visually-hidden" role="status">{list.length} helper{list.length === 1 ? '' : 's'} shown</p>
 
-{#each domains as d (d)}
+{#if error}
+	<EmptyState icon="alert" title="Couldn't load the helpers">{error}</EmptyState>
+{/if}
+
+{#each sections as section (section)}
 	<section class="domain">
-		<h2>{DOMAIN_LABELS[d]}</h2>
-		<div class="table" role="table" aria-label={DOMAIN_LABELS[d]}>
+		<h2>{section}</h2>
+		<div class="table" role="table" aria-label={section}>
 			<div class="tr th" role="row">
 				<span role="columnheader">Helper</span>
 				<span role="columnheader">Purpose</span>
@@ -70,31 +110,25 @@
 				<span role="columnheader">Flags</span>
 				<span role="columnheader">Status</span>
 			</div>
-			{#each list.filter((h) => h.domain === d) as h (h.name)}
-				{@const inv = inventory.get(h.name)}
-				<div class="tr" role="row" class:planned={h.status === 'planned'}>
+			{#each list.filter((r) => r.section === section) as r (r.name)}
+				<div class="tr" role="row" class:planned={r.planned}>
 					<div class="name" role="cell">
-						<code>{h.name}</code>
-						<TierBadge tier={h.tier} />
+						<code>{r.name}</code>
+						<TierBadge tier={r.tier} />
 					</div>
-					<div class="title" role="cell">{h.title}</div>
-					<div class="priv mono" role="cell" title="Privilege grant">{h.privilege}</div>
+					<div class="title" role="cell">{r.title}</div>
+					<div class="priv mono" role="cell" title="Privilege grant">{r.privilege}</div>
 					<div class="flags" role="cell">
-						{#if h.alwaysApprove}<Badge tone="warning" title="ulad pauses for you under every approval policy, including auto">always asks{h.alwaysFor ? `: ${h.alwaysFor}` : ''}</Badge>{/if}
-						{#if h.mutating}<Badge tone="accent" title="Emits idempotent commands into reproduce.sh">replay</Badge>{/if}
-						{#if inv?.landlock}<Badge tone="success" title="Landlock LSM confinement">landlock</Badge>{/if}
-						{#if inv?.seccomp}<Badge tone="success" title="seccomp-bpf filter">seccomp</Badge>{/if}
+						{#if r.always !== undefined}<Badge tone="warning" title="ulad pauses for you under every approval policy, including auto">always asks{r.always ? `: ${r.always}` : ''}</Badge>{/if}
+						{#if r.replay}<Badge tone="accent" title="reproduce.sh repeats its changes">replay</Badge>{/if}
 					</div>
 					<div class="state" role="cell">
-						{#if h.status === 'implemented'}
-							{#if inv && !inv.installed}
-								<Badge tone="danger" dot>not installed</Badge>
-							{:else}
-								<Badge tone="success" dot>built</Badge>
-							{/if}
-							{#if inv?.last_invoked}<span class="muted small">{inv.invocations_24h ?? 0}× · {relativeTime(inv.last_invoked)}</span>{/if}
+						{#if r.planned}
+							<Badge title={r.planned.title}>planned · {r.planned.label}</Badge>
+						{:else if r.installed === false}
+							<Badge tone="danger" dot>not installed</Badge>
 						{:else}
-							<Badge title={MILESTONES[h.milestone].title}>planned · {MILESTONES[h.milestone].label}</Badge>
+							<Badge tone="success" dot>{r.installed ? 'installed' : 'built'}</Badge>
 						{/if}
 					</div>
 				</div>
@@ -210,10 +244,6 @@
 		gap: var(--space-1);
 		flex-wrap: wrap;
 		align-items: center;
-	}
-	.small {
-		font: var(--text-caption);
-		font-size: 11px;
 	}
 	@media (max-width: 1200px) {
 		.tr {

@@ -6,14 +6,14 @@ import type {
 	EtcCommit,
 	FetchLogEntry,
 	FetchPolicy,
-	HelperStatus,
+	HelperCatalog,
 	PlatformInfo,
 	QuotaStatus,
 	Recipe,
 	SecretBinding,
 	TaskSnapshot
 } from '../types.ts';
-import { HELPERS } from '../../domain/helpers.ts';
+import catalog from './helpers.json';
 import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
 
 const now = Date.now();
@@ -214,17 +214,8 @@ export const fixtureBrain: BrainConfig = {
 	strict_local_llm: false
 };
 
-export const fixtureHelpers: HelperStatus[] = HELPERS.map((h, i) => ({
-	name: h.name,
-	installed: h.status === 'implemented',
-	version: h.status === 'implemented' ? '0.2.0' : undefined,
-	privilege: h.privilege,
-	landlock: h.tier !== 'core' && h.tier !== 'C',
-	seccomp: h.tier !== 'core',
-	last_invoked: h.status === 'implemented' ? ago((i * 37) % 600) : undefined,
-	invocations_24h: h.status === 'implemented' ? (i * 13) % 40 : 0,
-	last_exit_code: h.status === 'implemented' ? (i % 11 === 0 ? 3 : 0) : undefined
-}));
+/** Copy of UserLevelAssistant internal/helpers/testdata/catalog.golden.json. Copy it again; do not edit it. */
+export const fixtureHelpers = catalog as HelperCatalog;
 
 export const fixtureQuota: QuotaStatus = {
 	chain: [

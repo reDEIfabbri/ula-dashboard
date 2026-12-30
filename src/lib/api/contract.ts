@@ -14,7 +14,7 @@ import type {
 	FetchPolicy,
 	GuiActionResult,
 	GuiTool,
-	HelperStatus,
+	HelperCatalog,
 	PlatformInfo,
 	SecretBinding,
 	QuotaStatus,
@@ -100,9 +100,9 @@ export interface UlaApi {
 		action(tool: GuiTool, args: string[]): Promise<GuiActionResult>;
 	};
 
-	/** (proposed) helper inventory + confinement status */
+	/** The helper table and what asks for approval. */
 	helpers: {
-		list(): Promise<HelperStatus[]>;
+		catalog(): Promise<HelperCatalog>;
 	};
 
 	/** (proposed) M5 */

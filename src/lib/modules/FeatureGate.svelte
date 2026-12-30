@@ -10,6 +10,8 @@
 	 * - Feature advertised by ulad → live API.
 	 * - Not yet → mock data + an explicit "planned" banner, so the full-spec UI can be
 	 *   designed, reviewed and tested today and goes live with zero UI changes.
+	 * - Not known yet (connecting, or ulad is offline) → no data: sample data must never
+	 *   appear without its banner, or arrive late and replace the real answer.
 	 */
 	let { feature, milestone, children, compact = false }: {
 		feature: FeatureId;
@@ -23,7 +25,10 @@
 	const m = $derived(MILESTONES[milestone]);
 </script>
 
-{#if !live && daemon.capabilities}
+{#if !daemon.capabilities}
+	<p class="muted" role="status">Waiting for ulad…</p>
+{:else}
+{#if !live}
 	<div class="banner" class:compact role="note">
 		<span class="ic" aria-hidden="true"><Icon name="layers" size={16} /></span>
 		<div>
@@ -35,9 +40,10 @@
 	</div>
 {/if}
 
-<div class:preview={!live && daemon.capabilities}>
+<div class:preview={!live}>
 	{@render children(source, !live)}
 </div>
+{/if}
 
 <style>
 	.banner {

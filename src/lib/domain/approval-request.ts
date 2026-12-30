@@ -1,5 +1,5 @@
-import type { ApprovalReason, TaskSnapshot } from '../api/types.ts';
-import { helperByName, type HelperSpec } from './helpers.ts';
+import type { ApprovalReason, HelperCatalog, HelperEntry, TaskSnapshot } from '../api/types.ts';
+import { findHelper } from './helpers.ts';
 
 /**
  * Reads a task's pending approval. ulad sends `pending_command` as `"<command line>"`, or as
@@ -14,7 +14,7 @@ import { helperByName, type HelperSpec } from './helpers.ts';
  *   and a unified diff whose body lines start with ` `, `+` or `-`, so they cannot look like tags.
  *
  * `pending_tool` and `approval_reason` (ulad ≥ 3e678f7) are preferred; for older ulad builds the
- * tool comes from the command's first word and "always" from the local helper catalog.
+ * tool comes from the command's first word and the reason stays empty.
  */
 
 export type ReportTone = 'danger' | 'warning' | 'added' | 'removed' | 'hunk' | 'meta' | 'plain';
@@ -38,11 +38,10 @@ export interface ApprovalRequest {
 	command: string;
 	/** Helper basename, e.g. `ula-pkg-local`. */
 	tool: string;
-	helper?: HelperSpec;
-	/** Undefined when ulad is too old to say and the catalog does not settle it. */
+	/** What ulad says about the helper, if it serves the catalog. */
+	helper?: HelperEntry;
+	/** Undefined when ulad is too old to say. */
 	reason?: ApprovalReason;
-	/** True when `reason` came from ulad, false when it was inferred locally. */
-	reasonFromUlad: boolean;
 	report?: {
 		kind: ReportKind;
 		lines: ReportLine[];
@@ -92,18 +91,16 @@ function diffLines(raw: string[]): ReportLine[] {
 
 type Pending = Pick<TaskSnapshot, 'pending_command' | 'pending_tool' | 'approval_reason'>;
 
-export function parseApprovalRequest(task: Pending): ApprovalRequest {
+export function parseApprovalRequest(task: Pending, catalog?: HelperCatalog | null): ApprovalRequest {
 	const text = (task.pending_command ?? '').replace(/\r\n/g, '\n');
 	const split = text.indexOf('\n\n');
 	const command = (split === -1 ? text : text.slice(0, split)).trim();
 	const reportText = split === -1 ? '' : text.slice(split + 2).replace(/\n+$/, '');
 
 	const tool = task.pending_tool || (command.split(/\s+/)[0]?.split('/').at(-1) ?? '');
-	const helper = helperByName(tool);
-	const reasonFromUlad = !!task.approval_reason;
-	// Not for helpers with alwaysFor: an ulad that sends no reason is older than those rules.
-	const reason = task.approval_reason || (helper?.alwaysApprove && !helper.alwaysFor ? 'always' : undefined);
-	const req: ApprovalRequest = { command, tool, helper, reason, reasonFromUlad };
+	const helper = findHelper(catalog, tool);
+	const reason = task.approval_reason || undefined;
+	const req: ApprovalRequest = { command, tool, helper, reason };
 	if (!reportText.trim()) return req;
 
 	const raw = reportText.split('\n');

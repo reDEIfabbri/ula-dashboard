@@ -13,7 +13,7 @@
 	let { task, showGoal = true }: { task: TaskSnapshot; showGoal?: boolean } = $props();
 	let busy = $state<'allow' | 'deny' | null>(null);
 
-	const req = $derived(parseApprovalRequest(task));
+	const req = $derived(parseApprovalRequest(task, daemon.helpers));
 	const reason = $derived(reasonLabel(req.reason));
 	const REASON_TONE = { always: 'warning', policy: 'neutral', requested: 'info' } as const;
 	const reasonTone = $derived(REASON_TONE[req.reason as keyof typeof REASON_TONE] ?? 'neutral');
@@ -59,7 +59,7 @@
 			{#if helper}<TierBadge tier={helper.tier} />{/if}
 			<a class="mono id" href="/tasks?id={encodeURIComponent(task.id)}">{task.id}</a>
 			<span class="muted step">step {task.step}</span>
-			{#if reason}<Badge tone={reasonTone} title={req.reasonFromUlad ? reason.title : `${reason.title} (inferred: this ulad does not report a reason)`}>{reason.text}</Badge>{/if}
+			{#if reason}<Badge tone={reasonTone} title={reason.title}>{reason.text}</Badge>{/if}
 			<span class="flag" aria-hidden="true">Authorization required</span>
 		</div>
 	</div>
@@ -68,7 +68,7 @@
 		<pre class="cmd"><SecretText text={req.command} /></pre>
 	{/if}
 	{#if helper}
-		<p class="muted why">{helper.title}. Runs as {helper.privilege}.{#if note}{' '}{note}{/if}</p>
+		<p class="muted why">{helper.title}. Privileges: {helper.privilege}.{#if note}{' '}{note}{/if}</p>
 	{/if}
 
 	{#if report}

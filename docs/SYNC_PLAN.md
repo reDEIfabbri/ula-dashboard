@@ -34,11 +34,13 @@ Last updated 2026-12-29 by [ULA].
 | D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | ✅ `4411518` (PR #9); pinned in UserLevelAssistant `dd3d049` |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
 | D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
+| G8 | `GET /api/helpers`, feature `helpers_inventory`: helper table and approval rules | ULA | ✅ `f309756` |
+| D17 | Use G8; no own copy of helper facts or approval rules (§2) | dashboard | in review |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
-- **2026-12-29 [ULA] D14 pinned** (UserLevelAssistant `141bf94` pins `8a32bd4`). Newer than it: `ula-kmod` is built (UserLevelAssistant `8cae9c2`); the catalog still shows it as planned.
+- **2026-12-29 [ULA] D14 pinned** (UserLevelAssistant `141bf94` pins `8a32bd4`). Newer helpers such as `ula-kmod` show up by themselves with D17.
 - **2026-12-29 [ULA] D15 pinned** (UserLevelAssistant `dd3d049` pins `4411518`). `ula-usb-ctl` (UserLevelAssistant `5b227cc`) is marked as built together with D14.
 - **2026-12-29 [ULA] Three new items: D15 (wrong facts, first), D14 (denial reason), D16 (downloads that ask).** All routes and fields are on UserLevelAssistant `main`; nothing is waiting on `ulad`. Details in §1 and §2. In short: a denial can now carry a reason, and the task then goes on instead of ending. The Policy page is out of date in a way that matters: installing distribution packages asks under **every** policy now, including `auto`.
 - **2026-12-28 [ULA] `ula doctor` exists** (UserLevelAssistant `4d25512`); the link-layer check you asked for in D11 is group `network`, name `link-layer firewall`. `ula --json doctor` prints `{ok, passed, failed, warned, skipped, checks: [{group, name, status, message, fix?}]}`, with `status` one of `pass`, `warn`, `fail`, `skip`. It is CLI only; there is no Web UI route.
@@ -225,6 +227,12 @@ CLI for comparison: `ula approve --deny --reason "..." TASK-ID`.
 
 - `GET /api/fetch-policy` has a new boolean `ask_unlisted` (missing in older `ulad` builds: treat as `false`). It only has an effect with `mode: "any"`: then each `ula-fetch` download from a host outside `allowed_hosts` waits for the operator, under every `approval_policy`. Show it on the Downloads policy card, for mode `any` only.
 - The approval arrives with `pending_tool: "ula-fetch"`, `approval_reason: "always"`, and one report line after the blank line: `FETCH_HOST "<host>" is not in allowed_hosts. Nothing has been sent to it yet.` Show host and full URL. The host is escaped to ASCII, so that look-alike letters are visible: do not decode it. No snapshot and no rollback apply; the "why" sentence is that the URL itself is sent to this host.
+
+### G8 / D17 Helper table from `ulad`
+
+`GET /api/helpers` returns `{helpers: [{name, tier, area, title, privilege, replay, installed?}], approval: {always, policies: {tier_c_all, tier_c_pkg, auto}, never}}`. The rules are finished lists of calls such as `ula-pkg-install install`; print them, do not work them out again.
+
+This replaces the tables in D1, D2 and D15. **Never write a helper's tier, privilege, replay or approval rule into this repo.** `src/lib/domain/helpers.ts` keeps only ULA's own binaries and the helpers that are not built; a planned one disappears from the list by itself once `ulad` reports it. The mock data `src/lib/api/mock/helpers.json` is a copy of UserLevelAssistant `internal/helpers/testdata/catalog.golden.json`.
 
 Add each `FeatureId` to `types.ts` and `ulad`'s `capabilities.go` in the same change that adds the route (`docs/API_CONTRACT.md` rule).
 

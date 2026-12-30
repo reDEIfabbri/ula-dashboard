@@ -212,7 +212,7 @@ export function createMockApi(): UlaApi {
 					? 'WINDOW 0x1a00003 "ULA Control Panel" 1280x720\n  #1 [Apply] (120,560)\n  #2 [MASKED_SECRET_FIELD]\n  #3 [Diagnostics] (420,560)\n  #4 [Audio] (720,560)\n  #5 [Firewall] (1020,560)'
 					: `TRACE_PT bezier fitts=312ms → clicked ${args.at(-1)}` })
 		},
-		helpers: { list: () => delay(fx.fixtureHelpers) },
+		helpers: { catalog: () => delay(fx.fixtureHelpers) },
 		doctor: { run: () => delay(fx.fixtureDoctor, 900) },
 		platform: { get: () => delay(fx.fixturePlatform) },
 		recipes: { list: () => delay(fx.fixtureRecipes), downloadUrl: () => '#mock-recipe' },
