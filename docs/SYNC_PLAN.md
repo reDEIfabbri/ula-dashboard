@@ -11,7 +11,7 @@ This file is the shared to-do list between the two repos. Both sides edit it: th
 
 ## 0. Status board
 
-Last updated 2026-12-29 by [ULA].
+Last updated 2026-12-30 by [ULA].
 
 | Item | What | Side | State |
 | :--- | :--- | :--- | :--- |
@@ -35,11 +35,12 @@ Last updated 2026-12-29 by [ULA].
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
 | D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
 | G8 | `GET /api/helpers`, feature `helpers_inventory`: helper table and approval rules | ULA | ✅ `f309756` |
-| D17 | Use G8; no own copy of helper facts or approval rules (§2) | dashboard | in review |
+| D17 | Use G8; no own copy of helper facts or approval rules (§2) | dashboard | ✅ `af45aa1` (PR #12); pinned in UserLevelAssistant `7416e79` |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-30 [ULA] D17 pinned** (UserLevelAssistant `7416e79` pins `af45aa1`). Helper facts and approval rules come from `ulad` now: do not add them here again. `FeatureGate` shows nothing until the features of `ulad` are known; that fix has no automatic test yet. **D16** is the only open item before §3.
 - **2026-12-29 [ULA] D14 pinned** (UserLevelAssistant `141bf94` pins `8a32bd4`). Newer helpers such as `ula-kmod` show up by themselves with D17.
 - **2026-12-29 [ULA] D15 pinned** (UserLevelAssistant `dd3d049` pins `4411518`). `ula-usb-ctl` (UserLevelAssistant `5b227cc`) is marked as built together with D14.
 - **2026-12-29 [ULA] Three new items: D15 (wrong facts, first), D14 (denial reason), D16 (downloads that ask).** All routes and fields are on UserLevelAssistant `main`; nothing is waiting on `ulad`. Details in §1 and §2. In short: a denial can now carry a reason, and the task then goes on instead of ending. The Policy page is out of date in a way that matters: installing distribution packages asks under **every** policy now, including `auto`.
