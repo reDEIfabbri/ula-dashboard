@@ -43,7 +43,7 @@ Unknown routes on a Milestone-1 ulad fall through to `handleIndex` → 404, and 
 | `dlp_status` | GET `/api/dlp` | `DlpStatus` | Vault | M2 |
 | `etc_history` | GET `/api/etc-history`, GET `/api/etc-history/diff?hash=` | `EtcCommit[]`, `text/plain` | /etc history | M2 |
 | `recipes` | GET `/api/recipes`, GET `/api/recipes/download?task_id=&format=sh\|ps1` | `Recipe[]`, file | Recipes | M2 |
-| `helpers_inventory` | GET `/api/helpers` | `HelperStatus[]` | Helpers | M3 |
+| `helpers_inventory` | GET `/api/helpers` | `HelperCatalog` (helpers, and what asks for approval) | Helpers, Policy, Overview, approval card | M3 |
 | `platform` | GET `/api/platform` | `PlatformInfo` | Platform | M4 |
 | `doctor` | GET `/api/doctor` (= `ula doctor --json`) | `DoctorReport` | Doctor | M5 |
 | `fact_cache` | *(reserved)* per-file KV view of `/var/lib/ula/context/*.kv` | — | Fact cache | — |

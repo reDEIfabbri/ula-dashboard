@@ -129,7 +129,7 @@ export function createHttpApi(): UlaApi {
 			action: (tool, args) => post('/api/gui', { tool, args })
 		},
 
-		helpers: { list: () => request('/api/helpers', undefined, 'helpers_inventory') },
+		helpers: { catalog: () => request('/api/helpers', undefined, 'helpers_inventory') },
 		doctor: { run: () => request('/api/doctor', undefined, 'doctor') },
 		platform: { get: () => request('/api/platform', undefined, 'platform') },
 		recipes: {

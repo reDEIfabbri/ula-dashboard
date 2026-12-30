@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FSCK_REPAIR_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
+import { fixtureHelpers } from '../api/mock/fixtures.ts';
 import { parseApprovalRequest as parseFull, reasonLabel, rollbackNote } from './approval-request.ts';
 
 /** As an older ulad sends it: pending_command only. */
-const parseApprovalRequest = (pending_command?: string) => parseFull({ pending_command });
+const parseApprovalRequest = (pending_command?: string) => parseFull({ pending_command }, fixtureHelpers);
 
 describe('parseApprovalRequest', () => {
 	it('splits a pkg-local request into command and report', () => {
@@ -11,7 +12,7 @@ describe('parseApprovalRequest', () => {
 		expect(r.command).toMatch(/^ula-pkg-local install --sha256 /);
 		expect(r.command).not.toContain('\n');
 		expect(r.tool).toBe('ula-pkg-local');
-		expect(r.helper?.alwaysApprove).toBe(true);
+		expect(r.helper?.tier).toBe('C');
 		expect(r.report!.kind).toBe('inspect');
 		expect(r.report!.lines.length).toBeGreaterThan(150);
 		expect(r.report!.scripts).toBe(2);
@@ -45,7 +46,8 @@ describe('parseApprovalRequest', () => {
 		const r = parseApprovalRequest(ETC_PATCH_PENDING);
 		expect(r).toMatchObject({ command: ETC_PATCH_PENDING, tool: 'ula-etc-patch' });
 		expect(r.report).toBeUndefined();
-		expect(r.helper?.alwaysApprove).toBe(false);
+		expect(r.helper?.name).toBe('ula-etc-patch');
+		expect(parseFull({ pending_command: ETC_PATCH_PENDING }).helper).toBeUndefined();
 		expect(r.reason).toBeUndefined();
 		expect(parseApprovalRequest(undefined)).toMatchObject({ command: '', tool: '' });
 		expect(parseApprovalRequest('/usr/local/libexec/ula/ula-kmod load acme').tool).toBe('ula-kmod');
@@ -55,14 +57,14 @@ describe('parseApprovalRequest', () => {
 describe('pending_tool and approval_reason', () => {
 	it('prefers what ulad reports', () => {
 		const r = parseFull({ pending_command: 'ula-svc restart nginx', pending_tool: 'ula-svc', approval_reason: 'requested' });
-		expect(r).toMatchObject({ tool: 'ula-svc', reason: 'requested', reasonFromUlad: true });
+		expect(r).toMatchObject({ tool: 'ula-svc', reason: 'requested' });
 		// pending_tool wins over the first word of the command line
 		expect(parseFull({ pending_command: 'env X=1 ula-pkg-install foo', pending_tool: 'ula-pkg-install' }).tool).toBe('ula-pkg-install');
 	});
 
 	it('falls back to the command and the local catalog for older ulad builds', () => {
-		expect(parseApprovalRequest(PKG_LOCAL_PENDING)).toMatchObject({ tool: 'ula-pkg-local', reason: 'always', reasonFromUlad: false });
-		expect(parseApprovalRequest('ula-pkg-install foo')).toMatchObject({ tool: 'ula-pkg-install', reason: undefined, reasonFromUlad: false });
+		expect(parseApprovalRequest(PKG_LOCAL_PENDING)).toMatchObject({ tool: 'ula-pkg-local', reason: undefined });
+		expect(parseApprovalRequest('ula-pkg-install foo')).toMatchObject({ tool: 'ula-pkg-install', reason: undefined });
 	});
 
 	it('labels every reason', () => {
@@ -80,7 +82,7 @@ describe('package check and repair plan', () => {
 
 	it('reads the ula-pkg-install check', () => {
 		const r = parseFull({ pending_command: PKG_INSTALL_PENDING, pending_tool: 'ula-pkg-install', approval_reason: 'always' });
-		expect(r).toMatchObject({ command: 'ula-pkg-install install -- pipewire-jack qjackctl', reason: 'always', reasonFromUlad: true });
+		expect(r).toMatchObject({ command: 'ula-pkg-install install -- pipewire-jack qjackctl', reason: 'always' });
 		expect(r.report!.kind).toBe('inspect');
 		expect(r.report!.facts.map((f) => f.tag)).toEqual(['PKG_CHECK', 'PKG_CHECK', 'PKG_PLAN', 'PKG_ALL', 'WARN']);
 		expect(warned(r)).toEqual(['WARN']);
@@ -88,7 +90,7 @@ describe('package check and repair plan', () => {
 	});
 
 	it('warns when a ula-fsck repair cannot be undone', () => {
-		const r = parseFull({ pending_command: FSCK_REPAIR_PENDING, pending_tool: 'ula-fsck', approval_reason: 'always' });
+		const r = parseFull({ pending_command: FSCK_REPAIR_PENDING, pending_tool: 'ula-fsck', approval_reason: 'always' }, fixtureHelpers);
 		expect(r.helper?.tier).toBe('C');
 		expect(r.report!.facts.map((f) => f.tag)).toEqual(['REPAIR_PLAN', 'UNDO']);
 		expect(warned(r)).toEqual(['UNDO']);

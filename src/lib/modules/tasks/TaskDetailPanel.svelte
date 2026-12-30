@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, type TaskDetail, type TaskSnapshot } from '../../api/index.ts';
-	import { helperByName } from '../../domain/helpers.ts';
+	import { findHelper } from '../../domain/helpers.ts';
 	import { stateMeta } from '../../domain/task-states.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import { toasts } from '../../stores/toasts.svelte.ts';
@@ -106,7 +106,7 @@
 			{:else}
 				<ol class="timeline">
 					{#each steps as s (s.step + s.ts)}
-						{@const h = s.tool ? helperByName(s.tool) : undefined}
+						{@const h = s.tool ? findHelper(daemon.helpers, s.tool) : undefined}
 						<li class:fail={s.exit_code !== 0}>
 							<span class="node" aria-hidden="true"></span>
 							<div class="step-head">

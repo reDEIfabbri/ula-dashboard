@@ -187,7 +187,7 @@ export type FeatureId =
 	| 'stream_mjpeg'
 	| 'stream_ts'
 	| 'events_sse' // push updates instead of 2.5s polling
-	| 'helpers_inventory' // M2/M3: live helper install + confinement status
+	| 'helpers_inventory' // helper table and approval rules
 	| 'quota_status' // rolling-window quota detail + failover chain
 	| 'oauth_device' // RFC 8628 from the browser
 	| 'doctor' // M5: `ula doctor` report
@@ -203,20 +203,36 @@ export interface Capabilities {
 	features: FeatureId[];
 }
 
-export type HelperTier = 'core' | 'A' | 'B' | 'C';
+/** `ulad`: run by the daemon itself. `core` is only used by the dashboard, for ULA's own binaries. */
+export type HelperTier = 'core' | 'ulad' | 'A' | 'B' | 'C';
 
-/** GET /api/helpers (proposed) — one row per binary in /usr/local/libexec/ula/. */
-export interface HelperStatus {
+/** GET /api/helpers (ulad ≥ f309756) — helpers.Catalog: ulad's own table, with the rules worked out. */
+export interface HelperCatalog {
+	/** In the order to show them. */
+	helpers: HelperEntry[];
+	approval: HelperApprovals;
+}
+
+export interface HelperEntry {
 	name: string;
-	installed: boolean;
-	version?: string;
-	/** e.g. "cap_net_admin+ep", "setgid:systemd-journal", "tierc-broker" */
-	privilege?: string;
-	landlock?: boolean;
-	seccomp?: boolean;
-	last_invoked?: string;
-	invocations_24h?: number;
-	last_exit_code?: number;
+	tier: HelperTier;
+	area: string;
+	title: string;
+	privilege: string;
+	/** reproduce.sh repeats its changes. */
+	replay: boolean;
+	/** Missing: not known. */
+	installed?: boolean;
+}
+
+/** What waits for the operator: `helper`, `helper action` or `helper --flag`. */
+export interface HelperApprovals {
+	/** Under every policy. */
+	always: string[];
+	/** What each approval_policy adds to `always`. */
+	policies: Record<ApprovalPolicy, string[]>;
+	/** Exceptions: no policy asks for these. */
+	never: string[];
 }
 
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip';

@@ -1,4 +1,4 @@
-import { api, UnauthorizedError, type Capabilities, type DaemonSnapshot, type FeatureId } from '../api/index.ts';
+import { api, UnauthorizedError, type Capabilities, type DaemonSnapshot, type FeatureId, type HelperCatalog } from '../api/index.ts';
 import { LiveSync, wakeOn } from '../domain/live-sync.ts';
 
 export type Connection = 'connecting' | 'online' | 'offline' | 'unauthorized';
@@ -11,6 +11,8 @@ export type Connection = 'connecting' | 'online' | 'offline' | 'unauthorized';
 class DaemonStore {
 	snapshot = $state<DaemonSnapshot | null>(null);
 	capabilities = $state<Capabilities | null>(null);
+	/** ulad's helper table and approval rules; null until loaded, or if this ulad does not serve them. */
+	helpers = $state<HelperCatalog | null>(null);
 	connection = $state<Connection>('connecting');
 	authRequired = $state(false);
 	lastUpdated = $state<Date | null>(null);
@@ -81,7 +83,18 @@ class DaemonStore {
 		this.error = err instanceof Error ? err.message : String(err);
 	}
 
+	/** Loaded once; the next refresh tries again after an error. */
+	async #loadHelpers() {
+		if (this.helpers || !this.has('helpers_inventory')) return;
+		try {
+			this.helpers = await api.helpers.catalog();
+		} catch {
+			/* pages say that the rules are not available */
+		}
+	}
+
 	async refresh() {
+		void this.#loadHelpers();
 		try {
 			this.#apply(await api.system.snapshot());
 		} catch (err) {

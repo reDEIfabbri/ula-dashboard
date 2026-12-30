@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { policyLabel, resolvePolicy } from '../../domain/approval.ts';
-	import { HELPERS } from '../../domain/helpers.ts';
+	import { plannedHelpers } from '../../domain/helpers.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import Badge from '../../ui/Badge.svelte';
 	import Button from '../../ui/Button.svelte';
@@ -16,9 +16,14 @@
 	const s = $derived(daemon.snapshot);
 	const done = $derived(daemon.tasks.filter((t) => t.state === 'done').length);
 	const problems = $derived(daemon.tasks.filter((t) => ['failed', 'interrupted'].includes(t.state)).length);
-	const tiers = (['A', 'B', 'C'] as const).map((tier) => {
-		const all = HELPERS.filter((h) => h.tier === tier);
-		return { tier, total: all.length, built: all.filter((h) => h.status === 'implemented').length };
+	const tiers = $derived.by(() => {
+		const catalog = daemon.helpers;
+		if (!catalog) return [];
+		const planned = plannedHelpers(catalog);
+		return (['A', 'B', 'C'] as const).map((tier) => {
+			const built = catalog.helpers.filter((h) => h.tier === tier).length;
+			return { tier, built, total: built + planned.filter((h) => h.tier === tier).length };
+		});
 	});
 	const policy = $derived(policyLabel(resolvePolicy(s?.prefs.approval_policy)));
 </script>
@@ -80,6 +85,8 @@
 					<dd class="tiers">
 						{#each tiers as t (t.tier)}
 							<Badge tone={`tier-${t.tier.toLowerCase()}` as 'tier-a'} mono><span class="visually-hidden">Tier{' '}</span>{t.tier} {t.built}/{t.total}<span class="visually-hidden">{' '}built</span></Badge>
+						{:else}
+							<span class="muted">not reported by ulad</span>
 						{/each}
 					</dd>
 				</dl>
