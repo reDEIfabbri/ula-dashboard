@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { FetchPolicy, UlaApi } from '../../api/index.ts';
-	import { ALWAYS_RULES, FETCH_CONFIG, FETCH_RESTART, formatBytes, hostRule, modeInfo, normalizePolicy } from '../../domain/downloads.ts';
+	import { ALWAYS_RULES, FETCH_CONFIG, FETCH_RESTART, formatBytes, hostRule, modeInfo, normalizePolicy, unlistedHosts } from '../../domain/downloads.ts';
 	import Badge from '../../ui/Badge.svelte';
 	import CodeBlock from '../../ui/CodeBlock.svelte';
 
@@ -20,6 +20,7 @@
 
 	const p = $derived(raw ? normalizePolicy(raw) : null);
 	const mode = $derived(p ? modeInfo(p.mode) : null);
+	const unlisted = $derived(p ? unlistedHosts(p) : undefined);
 </script>
 
 {#if error}
@@ -45,6 +46,10 @@
 					<span class="muted">None{p.mode === 'allowlist' ? ': nothing can be downloaded' : ''}</span>
 				{/if}
 			</dd>
+			{#if unlisted}
+				<dt>All other hosts</dt>
+				<dd>{unlisted.text} <span class="muted">({unlisted.detail})</span></dd>
+			{/if}
 			{#if p.mode === 'sources'}
 				<dt>From package sources</dt>
 				<dd>

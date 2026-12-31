@@ -1,4 +1,5 @@
 import type { ApprovalReason, HelperCatalog, HelperEntry, TaskSnapshot } from '../api/types.ts';
+import { visibleAscii } from './downloads.ts';
 import { findHelper } from './helpers.ts';
 
 /**
@@ -12,6 +13,10 @@ import { findHelper } from './helpers.ts';
  *   (`REPAIR_PLAN`, `UNDO`); both may add `WARN …` lines (ulad ≥ 940bdc7 / bdf6667).
  * - `etc-diff`: ula-etc-patch --diff. An `ETC_DIFF …` summary line, `ETC_DIFF_NOTE …` lines,
  *   and a unified diff whose body lines start with ` `, `+` or `-`, so they cannot look like tags.
+ *
+ * - ula-fetch to a host outside allowed_hosts (ulad ≥ 30a9ed1): one line, `FETCH_HOST "<host>" is
+ *   not in allowed_hosts. …`. Read into `download`. The host is escaped to ASCII, so that look-alike
+ *   letters are visible; it is never decoded here.
  *
  * `pending_tool` and `approval_reason` (ulad ≥ 3e678f7) are preferred; for older ulad builds the
  * tool comes from the command's first word and the reason stays empty.
@@ -34,6 +39,15 @@ export interface ReportFact {
 	warn?: boolean;
 }
 
+export interface DownloadRequest {
+	/** The host as ulad reports it; undefined if ulad did not say (the AI asked by itself). */
+	host?: string;
+	/** Full address, with everything outside printable ASCII escaped. */
+	url: string;
+	/** The host has escaped letters or punycode: it can look like another name. */
+	unusualHost: boolean;
+}
+
 export interface ApprovalRequest {
 	command: string;
 	/** Helper basename, e.g. `ula-pkg-local`. */
@@ -42,6 +56,8 @@ export interface ApprovalRequest {
 	helper?: HelperEntry;
 	/** Undefined when ulad is too old to say. */
 	reason?: ApprovalReason;
+	/** ula-fetch only. */
+	download?: DownloadRequest;
 	report?: {
 		kind: ReportKind;
 		lines: ReportLine[];
@@ -89,6 +105,14 @@ function diffLines(raw: string[]): ReportLine[] {
 	});
 }
 
+const FETCH_HOST_RE = /^FETCH_HOST "((?:[^"\\]|\\.)*)"/;
+
+function downloadRequest(command: string, report: string): DownloadRequest {
+	const host = FETCH_HOST_RE.exec(report)?.[1];
+	const url = visibleAscii(command.split(/\s+/).find((w) => /^https?:\/\//i.test(w)) ?? '');
+	return { host, url, unusualHost: host !== undefined && (host.includes('\\') || /(^|\.)xn--/i.test(host)) };
+}
+
 type Pending = Pick<TaskSnapshot, 'pending_command' | 'pending_tool' | 'approval_reason'>;
 
 export function parseApprovalRequest(task: Pending, catalog?: HelperCatalog | null): ApprovalRequest {
@@ -101,6 +125,10 @@ export function parseApprovalRequest(task: Pending, catalog?: HelperCatalog | nu
 	const helper = findHelper(catalog, tool);
 	const reason = task.approval_reason || undefined;
 	const req: ApprovalRequest = { command, tool, helper, reason };
+	if (tool === 'ula-fetch') {
+		req.download = downloadRequest(command, reportText);
+		if (/^FETCH_HOST [^\n]*$/.test(reportText)) return req; // all of it is in download
+	}
 	if (!reportText.trim()) return req;
 
 	const raw = reportText.split('\n');
@@ -164,6 +192,8 @@ export function rollbackNote(tool: string, command = ''): string | undefined {
 			return 'The private key stays in a root-only file; only public material is returned.';
 		case 'ula-fsck':
 			return 'Rollback does not undo a repair, which can remove damaged files. The UNDO line says what is saved first. Copy important data off the disk before you approve.';
+		case 'ula-fetch':
+			return 'The file is saved in the workspace; nothing is installed or run. Rollback cannot take back what the host has received.';
 		case 'ula-kmod':
 			return 'This loads kernel code: it runs with full kernel privileges and rollback cannot undo what it did.';
 		default:

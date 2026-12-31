@@ -14,13 +14,26 @@ import type {
 	TaskSnapshot
 } from '../types.ts';
 import catalog from './helpers.json';
-import { ETC_PATCH_DIFF_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, FETCH_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING, SHA_FW } from './inspect-fixtures.ts';
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const ahead = (min: number) => new Date(now + min * 60_000).toISOString();
 
 export const fixtureTasks: TaskSnapshot[] = [
+	{
+		id: 'task-0011',
+		goal: 'Find a driver for the Acme AX55 Wi-Fi stick',
+		state: 'awaiting_approval',
+		backend: 'http_api',
+		step: 2,
+		last_tool: 'ula-fetch',
+		pending_approval: true,
+		pending_command: FETCH_PENDING,
+		pending_tool: 'ula-fetch',
+		approval_reason: 'always',
+		artifact_dir: '/var/lib/ula/tasks/task-0011'
+	},
 	{
 		id: 'task-0010',
 		goal: 'Switch MyWorkshopNet from the old ad-hoc setup to WPA2 using {{ULA_SECRET:wifi_psk}}',
@@ -190,13 +203,14 @@ export const fixtureFetchLog: FetchLogEntry[] = [
 ];
 
 export const fixtureFetchPolicy: FetchPolicy = {
-	mode: 'sources',
+	mode: 'any',
+	ask_unlisted: true, // task-0011 waits because of it
 	allowed_hosts: ['github.com', 'objects.githubusercontent.com', 'git.kernel.org', '*.intel.com'],
 	allowed_ports: [80, 443],
 	allow_plain_http: true,
 	max_bytes: 536870912,
 	package_proxy: true,
-	source_hosts: ['deb.debian.org', 'security.debian.org', 'http.kali.org']
+	source_hosts: []
 };
 
 /** wifi_psk is bound; the others are not, so the "unbound" warning shows. */
