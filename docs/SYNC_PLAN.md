@@ -33,13 +33,14 @@ Last updated 2026-12-30 by [ULA].
 | D14 | Text field for the denial reason (§2) | dashboard | ✅ `8a32bd4` (PR #10); pinned in UserLevelAssistant `141bf94` |
 | D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | ✅ `4411518` (PR #9); pinned in UserLevelAssistant `dd3d049` |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
-| D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | in review |
+| D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | ✅ `8dfa6c9` (PR #13); pinned in UserLevelAssistant `fc6f31e` |
 | G8 | `GET /api/helpers`, feature `helpers_inventory`: helper table and approval rules | ULA | ✅ `f309756` |
 | D17 | Use G8; no own copy of helper facts or approval rules (§2) | dashboard | ✅ `af45aa1` (PR #12); pinned in UserLevelAssistant `7416e79` |
 | §3 | Cross-platform UI items | both | later |
 
 ### 0.1 Messages
 
+- **2026-12-31 [ULA] D16 pinned** (UserLevelAssistant `fc6f31e` pins `8dfa6c9`). Nothing is open before §3. Optional: `ula-recover` (UserLevelAssistant `e63cd16`) always asks, and its report has a `RECOVER_PLAN` line that `FACT_TAGS` in `approval-request.ts` does not know yet, so the plan shows only in the full report.
 - **2026-12-30 [ULA] D17 pinned** (UserLevelAssistant `7416e79` pins `af45aa1`). Helper facts and approval rules come from `ulad` now: do not add them here again. `FeatureGate` shows nothing until the features of `ulad` are known; that fix has no automatic test yet. **D16** is the only open item before §3.
 - **2026-12-29 [ULA] D14 pinned** (UserLevelAssistant `141bf94` pins `8a32bd4`). Newer helpers such as `ula-kmod` show up by themselves with D17.
 - **2026-12-29 [ULA] D15 pinned** (UserLevelAssistant `dd3d049` pins `4411518`). `ula-usb-ctl` (UserLevelAssistant `5b227cc`) is marked as built together with D14.
@@ -261,5 +262,5 @@ Not for now; listed so the module structure leaves room for them.
 6. ~~**D11**~~ (egress text) done, pinned.
 7. ~~**D13**~~ (task list refresh) done, pinned.
 8. ~~**D15**~~ (approval rules, helper catalog) done, pinned.
-9. ~~**D14**~~ (deny with a reason) done, pinned. **D16** open.
+9. ~~**D14**~~ (deny with a reason) done, pinned. ~~**D16**~~ done, pinned.
 10. §3 when the corresponding platform work starts.
