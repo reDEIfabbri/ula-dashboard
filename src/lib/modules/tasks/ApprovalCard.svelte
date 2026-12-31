@@ -71,6 +71,24 @@
 		<p class="muted why">{helper.title}. Privileges: {helper.privilege}.{#if note}{' '}{note}{/if}</p>
 	{/if}
 
+	{#if req.download}
+		<div class="summary" aria-label="Download">
+			<dl>
+				{#if req.download.host !== undefined}
+					<dt>Host</dt>
+					<dd class:warn={req.download.unusualHost}><SecretText text={req.download.host} /></dd>
+				{/if}
+				<dt>Address</dt>
+				<dd><SecretText text={req.download.url} /></dd>
+			</dl>
+			<ul class="notes">
+				{#if req.download.unusualHost}<li class="unusual">This name has letters outside a–z. It can look like another site's name.</li>{/if}
+				{#if req.download.host !== undefined}<li>This host is not in <code>allowed_hosts</code>. Nothing has been sent to it yet.</li>{/if}
+				<li>Everything in the address reaches the host. Check that it holds nothing private.</li>
+				<li>Your approval is for this one download. A redirect to another host that is not allowed is refused.</li>
+			</ul>
+		</div>
+	{/if}
 	{#if report}
 		<div class="summary" aria-label={report.kind === 'etc-diff' ? 'Change summary' : 'Inspection summary'}>
 			{#if report.kind === 'etc-diff' && (report.added || report.removed)}
@@ -237,6 +255,9 @@
 		margin: 0;
 		font-family: var(--font-mono, monospace);
 		overflow-wrap: anywhere;
+	}
+	.notes .unusual {
+		color: var(--warning);
 	}
 	.summary dd.warn {
 		color: var(--warning);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FSCK_REPAIR_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
+import { ETC_PATCH_DIFF_PENDING, ETC_PATCH_PENDING, FETCH_PENDING, FSCK_REPAIR_PENDING, FW_INSTALL_PENDING, PKG_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
 import { fixtureHelpers } from '../api/mock/fixtures.ts';
 import { parseApprovalRequest as parseFull, reasonLabel, rollbackNote } from './approval-request.ts';
 
@@ -98,6 +98,42 @@ describe('package check and repair plan', () => {
 		expect(warned(undoable)).toEqual([]);
 		expect(rollbackNote('ula-fsck')).toMatch(/does not undo a repair/);
 		expect(rollbackNote('ula-fsck')).not.toMatch(/snapshot/);
+	});
+});
+
+describe('download from a host that is not allowed', () => {
+	const ask = (host: string, url: string) =>
+		parseFull({ pending_command: `ula-fetch --out x ${url}\n\nFETCH_HOST "${host}" is not in allowed_hosts. Nothing has been sent to it yet.`, pending_tool: 'ula-fetch', approval_reason: 'always' });
+
+	it('shows host and full address instead of a report', () => {
+		const r = parseFull({ pending_command: FETCH_PENDING, pending_tool: 'ula-fetch', approval_reason: 'always' }, fixtureHelpers);
+		expect(r.download).toEqual({
+			host: 'downloads.acme-wifi.example',
+			url: 'https://downloads.acme-wifi.example/linux/acme-ax55-dkms_2.1.0_all.deb?src=ula',
+			unusualHost: false
+		});
+		expect(r.report).toBeUndefined();
+		expect(r.helper?.name).toBe('ula-fetch');
+		expect(rollbackNote('ula-fetch')).toMatch(/cannot take back/);
+	});
+
+	it('keeps the escapes of ulad and flags names that can imitate another', () => {
+		const r = ask('ex\\u0430mple.org', 'https://ex\u0430mple.org/f');
+		expect(r.download).toEqual({ host: 'ex\\u0430mple.org', url: 'https://ex\\u0430mple.org/f', unusualHost: true });
+		expect(ask('xn--exmple-4nf.org', 'https://xn--exmple-4nf.org/f').download?.unusualHost).toBe(true);
+		expect(ask('a.xn--p1ai', 'https://a.xn--p1ai/f').download?.unusualHost).toBe(true);
+	});
+
+	it('trusts the host of ulad, not what the address looks like', () => {
+		expect(ask('evil.example', 'https://github.com@evil.example/f').download?.host).toBe('evil.example');
+	});
+
+	it('works without the line, and hides nothing it does not know', () => {
+		const own = parseFull({ pending_command: 'ula-fetch https://github.com/x', pending_tool: 'ula-fetch', approval_reason: 'requested' });
+		expect(own.download).toEqual({ host: undefined, url: 'https://github.com/x', unusualHost: false });
+		const more = parseFull({ pending_command: `${FETCH_PENDING}\nWARN something new`, pending_tool: 'ula-fetch' });
+		expect(more.report?.lines).toHaveLength(2);
+		expect(parseApprovalRequest(PKG_INSTALL_PENDING).download).toBeUndefined();
 	});
 });
 

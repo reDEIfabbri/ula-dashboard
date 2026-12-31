@@ -147,6 +147,8 @@ export interface FetchPolicy {
 	package_proxy: boolean;
 	/** Mirror hosts from the apt/pacman sources; filled only in mode "sources". */
 	source_hosts: string[] | null;
+	/** Mode "any": ula-fetch waits for the operator before it contacts a host outside allowed_hosts. Missing in ulad before 30a9ed1. */
+	ask_unlisted?: boolean;
 }
 
 /**

@@ -26,6 +26,14 @@ export const FETCH_MODES: Record<string, ModeInfo> = {
 	any: { title: 'Any public host', allows: 'Any public host on the internet.', tone: 'warning' }
 };
 
+/** What happens with hosts outside allowed_hosts in mode "any"; undefined in every other mode, where ask_unlisted has no effect. */
+export function unlistedHosts(p: Pick<FetchPolicy, 'mode' | 'ask_unlisted'>): { text: string; detail: string } | undefined {
+	if (p.mode !== 'any') return undefined;
+	return p.ask_unlisted
+		? { text: 'ULA asks you first', detail: 'each download with ula-fetch, under every approval policy. Package installs ask anyway.' }
+		: { text: 'Downloaded without asking', detail: 'set ask_unlisted = true to be asked first' };
+}
+
 /** Unknown modes are shown as they are; ulad refuses to start with an invalid [fetch]. */
 export const modeInfo = (mode: string): ModeInfo =>
 	FETCH_MODES[mode] ?? { title: mode, allows: 'Unknown mode reported by ulad.', tone: 'neutral' };
@@ -68,6 +76,14 @@ export function urlHost(url: string): string {
 	} catch {
 		return url;
 	}
+}
+
+/** Makes look-alike letters, invisible and direction-changing characters visible, as ulad does for the host. */
+export function visibleAscii(text: string): string {
+	return text.replace(/[^\x20-\x7e]/gu, (c) => {
+		const n = c.codePointAt(0)!;
+		return n > 0xffff ? `\\U${n.toString(16).padStart(8, '0')}` : `\\u${n.toString(16).padStart(4, '0')}`;
+	});
 }
 
 /** Last path segment, for a short label ("iwlwifi-cc-a0-77.ucode"). */

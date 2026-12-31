@@ -57,6 +57,14 @@
       "replay": false
     },
     {
+      "name": "ula-stress",
+      "tier": "A",
+      "area": "Workspace and virtual desktop",
+      "title": "Short memory and CPU checks",
+      "privilege": "none",
+      "replay": false
+    },
+    {
       "name": "ula-hw-probe",
       "tier": "A",
       "area": "Workspace and virtual desktop",
@@ -171,9 +179,17 @@
     {
       "name": "ula-rt-test",
       "tier": "B",
-      "area": "Input and real time",
+      "area": "Input, real time and clock",
       "title": "How late real-time threads wake up; nice and ioprio",
       "privilege": "cap_sys_nice (raised only when needed)",
+      "replay": false
+    },
+    {
+      "name": "ula-time-ctl",
+      "tier": "B",
+      "area": "Input, real time and clock",
+      "title": "Clock status; sets a clock that is behind forward to a trusted time",
+      "privilege": "cap_sys_time (raised only when needed)",
       "replay": false
     },
     {
@@ -187,7 +203,7 @@
     {
       "name": "ula-input-diag",
       "tier": "B",
-      "area": "Input and real time",
+      "area": "Input, real time and clock",
       "title": "What input devices can do, without seeing input",
       "privilege": "group input",
       "replay": false
@@ -219,7 +235,7 @@
     {
       "name": "ula-uinput",
       "tier": "B",
-      "area": "Input and real time",
+      "area": "Input, real time and clock",
       "title": "Virtual input device for the virtual desktop",
       "privilege": "group ula-uinput",
       "replay": false
@@ -297,6 +313,14 @@
       "replay": false
     },
     {
+      "name": "ula-recover",
+      "tier": "C",
+      "area": "Changes as root",
+      "title": "Copies a failing disk and finds files in the copy",
+      "privilege": "root, through ula-tierc-broker",
+      "replay": false
+    },
+    {
       "name": "ula-fetch",
       "tier": "ulad",
       "area": "Workspace and virtual desktop",
@@ -311,7 +335,10 @@
       "ula-pkg-local",
       "ula-fw-install",
       "ula-fsck repair",
-      "ula-kmod"
+      "ula-kmod",
+      "ula-recover image",
+      "ula-recover retry",
+      "ula-recover files"
     ],
     "policies": {
       "auto": [],
@@ -335,7 +362,11 @@
       "ula-fsck check",
       "ula-mount-ctl list",
       "ula-mount-ctl umount",
-      "ula-mount-ctl --dry-run"
+      "ula-mount-ctl --dry-run",
+      "ula-recover --dry-run",
+      "ula-recover status",
+      "ula-recover stop",
+      "ula-recover partitions"
     ]
   }
 }

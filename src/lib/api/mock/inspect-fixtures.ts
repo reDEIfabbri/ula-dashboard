@@ -107,6 +107,13 @@ export const PKG_INSTALL_PENDING = [
 	'WARN the package index is 21 days old'
 ].join('\n');
 
+/** ula-fetch to a host outside allowed_hosts with ask_unlisted (ulad ≥ 30a9ed1). Format from cmd/ulad/main.go. */
+export const FETCH_PENDING = [
+	'ula-fetch https://downloads.acme-wifi.example/linux/acme-ax55-dkms_2.1.0_all.deb?src=ula --out acme.deb',
+	'',
+	'FETCH_HOST "downloads.acme-wifi.example" is not in allowed_hosts. Nothing has been sent to it yet.'
+].join('\n');
+
 /** ula-fsck repair with the plan from ulad's dry run (ulad ≥ bdf6667). Format from helpers/tier_c/ula-fsck.c. */
 export const FSCK_REPAIR_PENDING = [
 	'ula-fsck repair --uuid 7e8ae8c5-1e47-41bb-9d37-5baf2e5cd62d /dev/sdb1',

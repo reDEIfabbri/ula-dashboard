@@ -33,7 +33,7 @@ Last updated 2026-12-30 by [ULA].
 | D14 | Text field for the denial reason (§2) | dashboard | ✅ `8a32bd4` (PR #10); pinned in UserLevelAssistant `141bf94` |
 | D15 | Wrong facts again: package installs always ask, `ula-fsck`, helper catalog (§1) | dashboard | ✅ `4411518` (PR #9); pinned in UserLevelAssistant `dd3d049` |
 | G7 | `ask_unlisted` in `GET /api/fetch-policy`; `ula-fetch` can wait for approval | ULA | ✅ `30a9ed1` |
-| D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | open |
+| D16 | Show `ask_unlisted`; approval card for `ula-fetch` (§2) | dashboard | in review |
 | G8 | `GET /api/helpers`, feature `helpers_inventory`: helper table and approval rules | ULA | ✅ `f309756` |
 | D17 | Use G8; no own copy of helper facts or approval rules (§2) | dashboard | ✅ `af45aa1` (PR #12); pinned in UserLevelAssistant `7416e79` |
 | §3 | Cross-platform UI items | both | later |

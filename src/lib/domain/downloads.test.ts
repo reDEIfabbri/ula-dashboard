@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureFetchLog } from '../api/mock/fixtures.ts';
 import { FW_INSTALL_PENDING, PKG_LOCAL_PENDING } from '../api/mock/inspect-fixtures.ts';
-import { filterDownloads, formatBytes, hostRule, modeInfo, normalizePolicy, urlFile, urlHost } from './downloads.ts';
+import { filterDownloads, formatBytes, hostRule, modeInfo, normalizePolicy, unlistedHosts, urlFile, urlHost, visibleAscii } from './downloads.ts';
 import { parseApprovalRequest } from './approval-request.ts';
 
 describe('fetch policy helpers', () => {
@@ -20,6 +20,19 @@ describe('fetch policy helpers', () => {
 	it('treats null lists as empty', () => {
 		const p = normalizePolicy({ mode: 'sources', allowed_hosts: null, allowed_ports: null, allow_plain_http: true, max_bytes: 1, package_proxy: true, source_hosts: null });
 		expect(p).toMatchObject({ allowed_hosts: [], allowed_ports: [], source_hosts: [] });
+	});
+
+	it('says what ask_unlisted does, in mode any only', () => {
+		expect(unlistedHosts({ mode: 'any', ask_unlisted: true })?.text).toBe('ULA asks you first');
+		expect(unlistedHosts({ mode: 'any', ask_unlisted: false })?.text).toBe('Downloaded without asking');
+		expect(unlistedHosts({ mode: 'any' })?.text).toBe('Downloaded without asking'); // older ulad
+		for (const mode of ['off', 'allowlist', 'sources', 'weird']) expect(unlistedHosts({ mode, ask_unlisted: true })).toBeUndefined();
+	});
+
+	it('makes look-alike and direction-changing characters visible', () => {
+		expect(visibleAscii('https://example.org/a?b=c')).toBe('https://example.org/a?b=c');
+		expect(visibleAscii('https://ex\u0430mple.org/\u202egpj')).toBe('https://ex\\u0430mple.org/\\u202egpj');
+		expect(visibleAscii('\u{1f600}')).toBe('\\U0001f600');
 	});
 
 	it('formats sizes in binary units', () => {
