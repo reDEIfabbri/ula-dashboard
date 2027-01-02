@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, type BrainConfig } from '../../api/index.ts';
-	import { CLI_PRESETS, PROVIDERS, type ProviderPreset } from '../../domain/providers.ts';
+	import { CLI_PRESETS, PROVIDERS, isFreeModel, type ProviderPreset } from '../../domain/providers.ts';
 	import { daemon } from '../../stores/daemon.svelte.ts';
 	import { toasts } from '../../stores/toasts.svelte.ts';
 	import Badge from '../../ui/Badge.svelte';
@@ -34,7 +34,7 @@
 	$effect(() => {
 		const p = sel;
 		const isCurrent = p.id === currentPresetId;
-		model = (isCurrent && current?.model) || p.models[0] || '';
+		model = (isCurrent && current?.model) || '';
 		baseUrl = (isCurrent && current?.base_url) || p.baseUrl || '';
 		strictLocal = isCurrent ? !!current?.strict_local_llm : !!p.strictLocal;
 		apiKey = '';
@@ -122,8 +122,14 @@
 			{:else}
 				<form class="form" onsubmit={save}>
 					{#if sel.backend === 'http_api' || sel.backend === 'local_lan'}
-						<Field id="model" label="Model">
-							<input id="model" class="mono" list="model-list" bind:value={model} />
+						<Field
+							id="model"
+							label="Model"
+							hint={isFreeModel(sel.id, model)
+								? 'Free model: its provider may keep your prompts or train on them. Prompts contain facts and logs of this machine.'
+								: 'Leave empty to use the model built into ULA.'}
+						>
+							<input id="model" class="mono" list="model-list" aria-describedby="model-hint" bind:value={model} placeholder="built-in model" />
 							<datalist id="model-list">
 								{#each sel.models as m (m)}<option value={m}></option>{/each}
 							</datalist>
