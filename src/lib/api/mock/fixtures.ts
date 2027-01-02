@@ -222,7 +222,7 @@ export const fixtureBrain: BrainConfig = {
 	backend: 'http_api',
 	provider: 'openrouter',
 	base_url: 'https://openrouter.ai/api/v1',
-	model: 'anthropic/claude-3.7-sonnet',
+	model: '~anthropic/claude-sonnet-latest',
 	has_api_key: true,
 	provider_keys: { gemini: true, openai: false, openrouter: true, local_lan: false },
 	strict_local_llm: false
@@ -234,7 +234,7 @@ export const fixtureHelpers = catalog as HelperCatalog;
 export const fixtureQuota: QuotaStatus = {
 	chain: [
 		{ backend: 'cli_bridge', provider: 'claude', model: 'claude (Max)', state: 'exhausted', window: '5h rolling', used: 225, limit: 225, resets_at: ahead(94) },
-		{ backend: 'http_api', provider: 'openrouter', model: 'anthropic/claude-3.7-sonnet', state: 'active', used: 41, limit: 200 },
+		{ backend: 'http_api', provider: 'openrouter', model: '~anthropic/claude-sonnet-latest', state: 'active', used: 41, limit: 200 },
 		{ backend: 'local_lan', provider: 'local_lan', model: 'qwen2.5-coder:7b', state: 'standby' },
 		{ backend: 'demo', state: 'standby' }
 	],
